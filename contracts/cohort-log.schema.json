@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rohank3/adaptgraph/contracts/cohort-log.schema.json",
+  "title": "AdaptGraph Sandbox Attempt Replay Payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["attempts"],
+  "properties": {
+    "course_slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "default": "ds"
+    },
+    "bkt_overrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "p_init": { "type": "number", "minimum": 0.01, "maximum": 0.99 },
+        "p_transit": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "p_guess": { "type": "number", "minimum": 0.0, "maximum": 0.49 },
+        "p_slip": { "type": "number", "minimum": 0.0, "maximum": 0.49 },
+        "weak_below": { "type": "number", "minimum": 0.1, "maximum": 0.9 },
+        "mastered_at": { "type": "number", "minimum": 0.5, "maximum": 0.99 }
+      }
+    },
+    "attempts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["concept_id", "difficulty", "is_correct"],
+        "properties": {
+          "learner_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "concept_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+          "is_correct": { "type": "boolean" },
+          "skipped": { "type": "boolean", "default": false },
+          "mode": {
+            "type": "string",
+            "enum": ["diagnostic_quick", "diagnostic_full", "practice", "reassess"],
+            "default": "practice"
+          },
+          "timestamp": { "type": "string", "maxLength": 64 }
+        }
+      }
+    }
+  }
+}

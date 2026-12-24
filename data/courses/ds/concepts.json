@@ -1,0 +1,142 @@
+[
+  {
+    "concept_id": "prog_basics",
+    "title": "Programming Basics",
+    "description": "Variables, data types, conditionals, functions, parameter passing, and pointers in C/C++.",
+    "tier": 0,
+    "co_ids": ["CO1"]
+  },
+  {
+    "concept_id": "loops_iteration",
+    "title": "Loops and Iteration",
+    "description": "For, while, and nested loop invariants, termination conditions, and iteration counts.",
+    "tier": 1,
+    "co_ids": ["CO1"]
+  },
+  {
+    "concept_id": "recursion",
+    "title": "Recursion",
+    "description": "Base cases, recursive calls, call stack frames, and recurrence tracing.",
+    "tier": 1,
+    "co_ids": ["CO1", "CO2"]
+  },
+  {
+    "concept_id": "arrays_indexing",
+    "title": "Arrays and Indexing",
+    "description": "Contiguous memory layout, 0-based indexing, address calculation, bounds, and 2D arrays.",
+    "tier": 1,
+    "co_ids": ["CO1", "CO2"]
+  },
+  {
+    "concept_id": "strings",
+    "title": "Strings and Manipulation",
+    "description": "Null-terminated char arrays, std::string operations, prefix matching, and palindrome checks.",
+    "tier": 1,
+    "co_ids": ["CO2"]
+  },
+  {
+    "concept_id": "complexity_basics",
+    "title": "Asymptotic Complexity",
+    "description": "Big-O, Omega, and Theta bounds for time and auxiliary space across loops and recurrences.",
+    "tier": 2,
+    "co_ids": ["CO1"]
+  },
+  {
+    "concept_id": "linear_search",
+    "title": "Linear Search",
+    "description": "Sequential scan over unsorted arrays, best/average/worst case comparisons, and sentinel search.",
+    "tier": 2,
+    "co_ids": ["CO2"]
+  },
+  {
+    "concept_id": "linked_lists",
+    "title": "Linked Lists",
+    "description": "Singly, doubly, and circular node structures, pointer rewiring, insertion, deletion, and reversal.",
+    "tier": 2,
+    "co_ids": ["CO2", "CO3"]
+  },
+  {
+    "concept_id": "binary_search",
+    "title": "Binary Search",
+    "description": "Divide-and-conquer search on sorted arrays, midpoint overflow safety, and boundary invariants.",
+    "tier": 3,
+    "co_ids": ["CO2"]
+  },
+  {
+    "concept_id": "sorting_basics",
+    "title": "Basic Sorting",
+    "description": "Bubble, selection, and insertion sort mechanics, stability, swap counts, and adaptive behavior.",
+    "tier": 3,
+    "co_ids": ["CO3"]
+  },
+  {
+    "concept_id": "stacks_queues",
+    "title": "Stacks and Queues",
+    "description": "LIFO and FIFO ADTs, array/linked implementations, circular queues, and expression parsing.",
+    "tier": 3,
+    "co_ids": ["CO3"]
+  },
+  {
+    "concept_id": "hashing",
+    "title": "Hashing and Hash Tables",
+    "description": "Hash functions, load factor, collision resolution via chaining and open addressing, and lookup bounds.",
+    "tier": 3,
+    "co_ids": ["CO4"]
+  },
+  {
+    "concept_id": "sorting_advanced",
+    "title": "Divide-and-Conquer Sorting",
+    "description": "Merge sort and quicksort partitioning, recursion trees, pivot sensitivity, and space tradeoffs.",
+    "tier": 4,
+    "co_ids": ["CO3"]
+  },
+  {
+    "concept_id": "trees_binary",
+    "title": "Binary Trees and Traversals",
+    "description": "Rooted tree terminology, height and node counts, and preorder, inorder, postorder, and level-order traversals.",
+    "tier": 4,
+    "co_ids": ["CO4"]
+  },
+  {
+    "concept_id": "bst",
+    "title": "Binary Search Trees",
+    "description": "Ordering invariant, search, insert, delete cases, inorder sorted output, and skewed degeneration.",
+    "tier": 5,
+    "co_ids": ["CO4", "CO5"]
+  },
+  {
+    "concept_id": "heaps_priority_queues",
+    "title": "Heaps and Priority Queues",
+    "description": "Complete binary heap array indexing, sift-up/sift-down, build-heap complexity, and heap sort.",
+    "tier": 5,
+    "co_ids": ["CO5"]
+  },
+  {
+    "concept_id": "tries",
+    "title": "Tries (Prefix Trees)",
+    "description": "Character-indexed prefix nodes, insert/search/prefix queries, end-of-word markers, and memory cost.",
+    "tier": 5,
+    "co_ids": ["CO5"]
+  },
+  {
+    "concept_id": "graphs_representations",
+    "title": "Graph Representations",
+    "description": "Directed/undirected and weighted graphs stored as adjacency matrices, adjacency lists, and edge lists.",
+    "tier": 5,
+    "co_ids": ["CO6"]
+  },
+  {
+    "concept_id": "avl_balanced_trees",
+    "title": "AVL and Balanced Trees",
+    "description": "Balance factor invariant, LL/RR/LR/RL rotations, height bounds, and guaranteed O(log n) operations.",
+    "tier": 6,
+    "co_ids": ["CO5"]
+  },
+  {
+    "concept_id": "graph_traversals_bfs_dfs",
+    "title": "Graph Traversals (BFS and DFS)",
+    "description": "Queue-driven BFS, stack/recursive DFS, visited tracking, cycle detection, and connected components.",
+    "tier": 6,
+    "co_ids": ["CO6"]
+  }
+]

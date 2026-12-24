@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rohank3/adaptgraph/contracts/course-pack.schema.json",
+  "title": "AdaptGraph Course Pack Schemas",
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["easy", "medium", "hard"]
+    },
+    "course": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slug", "title", "version", "description", "bkt_defaults", "thresholds"],
+      "properties": {
+        "slug": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string", "minLength": 2 },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "description": { "type": "string", "minLength": 10 },
+        "default_code_language": { "type": "string", "enum": ["cpp17", "c11"] },
+        "bkt_defaults": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["p_init", "p_transit", "p_guess", "p_slip"],
+          "properties": {
+            "p_init": { "type": "number", "minimum": 0.01, "maximum": 0.99 },
+            "p_transit": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+            "p_guess": { "type": "number", "minimum": 0.0, "maximum": 0.49 },
+            "p_slip": { "type": "number", "minimum": 0.0, "maximum": 0.49 }
+          }
+        },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["weak_below", "mastered_at"],
+          "properties": {
+            "weak_below": { "type": "number", "minimum": 0.1, "maximum": 0.9 },
+            "mastered_at": { "type": "number", "minimum": 0.5, "maximum": 0.99 }
+          }
+        }
+      }
+    },
+    "course_outcomes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "description"],
+        "properties": {
+          "code": { "type": "string", "pattern": "^CO[1-9][0-9]*$" },
+          "description": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "concepts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["concept_id", "title", "description", "tier", "co_ids"],
+        "properties": {
+          "concept_id": { "$ref": "#/$defs/slug" },
+          "title": { "type": "string", "minLength": 2 },
+          "description": { "type": "string", "minLength": 10 },
+          "tier": { "type": "integer", "minimum": 0, "maximum": 12 },
+          "co_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^CO[1-9][0-9]*$" }
+          },
+          "study_note_md": { "type": "string" }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prereq_id", "concept_id"],
+        "properties": {
+          "prereq_id": { "$ref": "#/$defs/slug" },
+          "concept_id": { "$ref": "#/$defs/slug" }
+        }
+      }
+    },
+    "question_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["concept_id", "questions"],
+      "properties": {
+        "concept_id": { "$ref": "#/$defs/slug" },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/question" }
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "concept_id",
+        "difficulty",
+        "format",
+        "prompt",
+        "solution_explanation",
+        "co_ids"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*_[0-9]{2,4}$" },
+        "concept_id": { "$ref": "#/$defs/slug" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "format": {
+          "type": "string",
+          "enum": ["mcq", "trace_output", "complexity", "fill_blank"]
+        },
+        "prompt": { "type": "string", "minLength": 10 },
+        "code_snippet": { "type": "string", "minLength": 1 },
+        "code_language": { "type": "string", "enum": ["cpp17", "c11"] },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "text"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "text": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "correct_option_id": { "type": "string", "minLength": 1 },
+        "expected_answer": { "type": "string", "minLength": 1 },
+        "normalize": {
+          "type": "string",
+          "enum": ["trim_collapse_ws", "exact_case_insensitive"]
+        },
+        "accepted_answers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "solution_explanation": { "type": "string", "minLength": 10 },
+        "co_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^CO[1-9][0-9]*$" }
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "format": { "enum": ["mcq", "complexity"] } }
+          },
+          "then": {
+            "required": ["options", "correct_option_id"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "format": { "const": "trace_output" } }
+          },
+          "then": {
+            "required": ["code_snippet", "code_language", "expected_answer", "normalize"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "format": { "const": "fill_blank" } }
+          },
+          "then": {
+            "required": ["accepted_answers"]
+          }
+        },
+        {
+          "if": {
+            "required": ["code_snippet"]
+          },
+          "then": {
+            "required": ["code_language"]
+          }
+        }
+      ]
+    }
+  }
+}

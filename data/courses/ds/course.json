@@ -1,0 +1,17 @@
+{
+  "slug": "ds",
+  "title": "Data Structures",
+  "version": "1.0.0",
+  "description": "Full-semester engineering Data Structures curriculum mapped across 20 prerequisite-linked concepts and 6 Course Outcomes.",
+  "default_code_language": "cpp17",
+  "bkt_defaults": {
+    "p_init": 0.3,
+    "p_transit": 0.1,
+    "p_guess": 0.2,
+    "p_slip": 0.1
+  },
+  "thresholds": {
+    "weak_below": 0.6,
+    "mastered_at": 0.8
+  }
+}

@@ -1,0 +1,50 @@
+[
+  { "prereq_id": "prog_basics", "concept_id": "loops_iteration" },
+  { "prereq_id": "prog_basics", "concept_id": "recursion" },
+  { "prereq_id": "prog_basics", "concept_id": "arrays_indexing" },
+  { "prereq_id": "prog_basics", "concept_id": "strings" },
+
+  { "prereq_id": "loops_iteration", "concept_id": "complexity_basics" },
+  { "prereq_id": "loops_iteration", "concept_id": "linear_search" },
+
+  { "prereq_id": "arrays_indexing", "concept_id": "linear_search" },
+  { "prereq_id": "arrays_indexing", "concept_id": "linked_lists" },
+  { "prereq_id": "arrays_indexing", "concept_id": "sorting_basics" },
+  { "prereq_id": "arrays_indexing", "concept_id": "stacks_queues" },
+  { "prereq_id": "arrays_indexing", "concept_id": "hashing" },
+  { "prereq_id": "arrays_indexing", "concept_id": "heaps_priority_queues" },
+  { "prereq_id": "arrays_indexing", "concept_id": "graphs_representations" },
+
+  { "prereq_id": "strings", "concept_id": "tries" },
+
+  { "prereq_id": "recursion", "concept_id": "sorting_advanced" },
+  { "prereq_id": "recursion", "concept_id": "trees_binary" },
+  { "prereq_id": "recursion", "concept_id": "graph_traversals_bfs_dfs" },
+
+  { "prereq_id": "complexity_basics", "concept_id": "binary_search" },
+  { "prereq_id": "complexity_basics", "concept_id": "sorting_basics" },
+  { "prereq_id": "complexity_basics", "concept_id": "hashing" },
+  { "prereq_id": "complexity_basics", "concept_id": "sorting_advanced" },
+
+  { "prereq_id": "linear_search", "concept_id": "binary_search" },
+
+  { "prereq_id": "linked_lists", "concept_id": "stacks_queues" },
+  { "prereq_id": "linked_lists", "concept_id": "trees_binary" },
+  { "prereq_id": "linked_lists", "concept_id": "graphs_representations" },
+
+  { "prereq_id": "binary_search", "concept_id": "bst" },
+
+  { "prereq_id": "sorting_basics", "concept_id": "sorting_advanced" },
+
+  { "prereq_id": "stacks_queues", "concept_id": "graph_traversals_bfs_dfs" },
+
+  { "prereq_id": "hashing", "concept_id": "graphs_representations" },
+
+  { "prereq_id": "trees_binary", "concept_id": "bst" },
+  { "prereq_id": "trees_binary", "concept_id": "heaps_priority_queues" },
+  { "prereq_id": "trees_binary", "concept_id": "tries" },
+
+  { "prereq_id": "bst", "concept_id": "avl_balanced_trees" },
+
+  { "prereq_id": "graphs_representations", "concept_id": "graph_traversals_bfs_dfs" }
+]

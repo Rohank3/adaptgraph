@@ -1,0 +1,26 @@
+[
+  {
+    "code": "CO1",
+    "description": "Apply programming fundamentals, iteration, recursion, and asymptotic complexity to analyze algorithms."
+  },
+  {
+    "code": "CO2",
+    "description": "Implement linear structures, string operations, and searching techniques including linear and binary search."
+  },
+  {
+    "code": "CO3",
+    "description": "Design and compare sorting algorithms alongside stack, queue, and linked list abstract data types."
+  },
+  {
+    "code": "CO4",
+    "description": "Apply hashing schemes and binary tree traversals to organize and retrieve structured data."
+  },
+  {
+    "code": "CO5",
+    "description": "Use ordered, balanced, heap, and prefix tree structures (BST, AVL, Heaps, Tries) for efficient queries."
+  },
+  {
+    "code": "CO6",
+    "description": "Model relational problems as graphs and execute BFS and DFS traversals across representations."
+  }
+]
