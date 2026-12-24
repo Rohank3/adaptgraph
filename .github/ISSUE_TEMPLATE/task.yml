@@ -1,0 +1,32 @@
+name: Team Task
+description: Scoped deliverable assigned to one lane (M1 to M6)
+title: "[M?]: "
+labels: ["type:feat"]
+body:
+  - type: dropdown
+    id: lane
+    attributes:
+      label: Owning lane
+      options:
+        - M1 (Lead / DevOps / LLM)
+        - M2 (Backend & DB)
+        - M3 (Adaptive Engine)
+        - M4 (Frontend Core)
+        - M5 (Frontend Graph, Analytics & Sandbox)
+        - M6 (DS Pack & QA)
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Owned paths and goal
+      description: Exact files/directories this task touches and what it builds.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and checks
+      description: Concrete test assertions or commands required before closing.
+    validations:
+      required: true

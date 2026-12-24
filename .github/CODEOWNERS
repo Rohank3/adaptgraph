@@ -1,0 +1,47 @@
+# Active owners for Rohank3/adaptgraph.
+# Uncomment M2-M6 handles as teammates accept collaborator invites.
+
+# Default owner and M1 Lead/DevOps/LLM
+*                                           @Rohank3
+/.github/                                   @Rohank3
+/contracts/                                 @Rohank3
+/docker-compose.yml                         @Rohank3
+/.env.example                               @Rohank3
+/backend/app/main.py                        @Rohank3
+/backend/app/config.py                      @Rohank3
+/backend/app/llm/                           @Rohank3
+/backend/scripts/                           @Rohank3
+
+# M2 Backend API & Database
+# /backend/app/db/                          @<m2-github-handle>
+# /backend/app/models/                      @<m2-github-handle>
+# /backend/app/schemas/                     @<m2-github-handle>
+# /backend/app/api/                         @<m2-github-handle>
+# /backend/alembic/                         @<m2-github-handle>
+# /backend/tests/api/                       @<m2-github-handle>
+
+# M3 Adaptive Engine (pure Python)
+# /backend/app/engine/                      @<m3-github-handle>
+# /backend/tests/engine/                    @<m3-github-handle>
+
+# M4 Frontend Core & Learner Flows
+# /frontend/src/api/                        @<m4-github-handle>
+# /frontend/src/components/                 @<m4-github-handle>
+# /frontend/src/features/onboarding/        @<m4-github-handle>
+# /frontend/src/features/diagnostic/        @<m4-github-handle>
+# /frontend/src/features/practice/          @<m4-github-handle>
+# /frontend/src/features/profile/           @<m4-github-handle>
+# /frontend/src/App.tsx                     @<m4-github-handle>
+
+# M5 Frontend Graph, Analytics & Sandbox
+# /frontend/src/features/graph/             @<m5-github-handle>
+# /frontend/src/features/analytics/         @<m5-github-handle>
+# /frontend/src/features/sandbox/           @<m5-github-handle>
+
+# M6 DS Pack, Validation & QA
+# /data/courses/ds/                         @<m6-github-handle>
+# /data/fixtures/                           @<m6-github-handle>
+# /data/scripts/                            @<m6-github-handle>
+# /backend/tests/eval/                      @<m6-github-handle>
+# /tests/e2e/                               @<m6-github-handle>
+# /docs/EVALUATION.md                       @<m6-github-handle>

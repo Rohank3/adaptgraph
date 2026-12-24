@@ -1,0 +1,25 @@
+name: Bug Report
+description: Report a reproducible defect or CI guardrail failure
+title: "[bug]: "
+labels: ["type:fix"]
+body:
+  - type: input
+    id: lane
+    attributes:
+      label: Affected lane
+      placeholder: M2, M3, etc.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Commands, inputs, or API requests that trigger the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true
