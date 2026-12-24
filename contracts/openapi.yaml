@@ -1,0 +1,53 @@
+openapi: 3.1.0
+info:
+  title: AdaptGraph API
+  description: Prerequisite-aware adaptive learning API for Data Structures (TechFiesta'27
+    EE-01). Deterministic BKT/DAG engine owns every score; optional LLM phrasing defaults
+    to none.
+  version: 0.1.0
+paths:
+  /api/v1/health:
+    get:
+      tags:
+      - system
+      summary: Health
+      operationId: health_api_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  schemas:
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+        version:
+          type: string
+          title: Version
+        llm_provider:
+          type: string
+          enum:
+          - none
+          - gemini
+          - openai
+          title: Llm Provider
+        database:
+          type: string
+          enum:
+          - sqlite
+          - postgres
+          - configured
+          title: Database
+      type: object
+      required:
+      - status
+      - version
+      - llm_provider
+      - database
+      title: HealthResponse
