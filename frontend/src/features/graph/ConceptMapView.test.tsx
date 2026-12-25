@@ -189,6 +189,7 @@ describe("ConceptMapView", () => {
               }),
               binary_search: makeMastery({ mastery_score: 0.42, attempt_count: 2 }),
               tries: makeMastery({ status: "inferred", mastery_score: 0.38, attempt_count: 0 }),
+              strings: makeMastery({ status: "unseen", mastery_score: 0.3, attempt_count: 0 }),
             },
             summary: {
               observed_count: 3,
@@ -259,11 +260,22 @@ describe("ConceptMapView", () => {
     );
 
     const legend = await screen.findByLabelText("Mastery state legend");
-    expect(legend).toHaveTextContent("Root Gap");
-    expect(legend).toHaveTextContent("Inferred");
-    expect(legend).toHaveTextContent("Mastered");
+    expect(legend).toHaveTextContent(/Root Gap\s*\(1\)/);
+    expect(legend).toHaveTextContent(/Weak\s*\(1\)/);
+    expect(legend).toHaveTextContent(/Developing\s*\(0\)/);
+    expect(legend).toHaveTextContent(/Mastered\s*\(1\)/);
+    expect(legend).toHaveTextContent(/Inferred\s*\(1\)/);
+    expect(legend).toHaveTextContent(/Unseen\s*\(16\)/);
 
     const jumpSelect = screen.getByLabelText("Jump to concept");
+    // Unseen concept initialized with mastery_score 0.3 must display "Unseen", not "30%".
+    fireEvent.change(jumpSelect, { target: { value: "strings" } });
+    const unseenDrawer = await screen.findByRole("dialog", {
+      name: /Concept inspector: Strings and Manipulation/i,
+    });
+    expect(unseenDrawer).not.toHaveTextContent("30%");
+    expect(unseenDrawer).toHaveTextContent("Unseen");
+
     fireEvent.change(jumpSelect, { target: { value: "arrays_indexing" } });
 
     const drawer = await screen.findByRole("dialog", {
@@ -274,6 +286,12 @@ describe("ConceptMapView", () => {
     expect(drawer).toHaveTextContent("Persistent gap");
     expect(drawer).toHaveTextContent("Template");
     expect(drawer).toHaveTextContent(/31% mastery/);
+
+    // Escape pressed inside the <select> does not close the drawer.
+    fireEvent.keyDown(jumpSelect, { key: "Escape" });
+    expect(
+      screen.getByRole("dialog", { name: /Concept inspector: Arrays and Indexing/i }),
+    ).toBeInTheDocument();
 
     // Jump to prerequisite inside the drawer.
     fireEvent.click(screen.getByRole("button", { name: "Programming Basics" }));
@@ -291,7 +309,44 @@ describe("ConceptMapView", () => {
     });
   });
 
-  it("renders anonymous notice and surfaces API errors explicitly", async () => {
+  it("renders anonymous notice and Unseen (20) legend when signed out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith("/health")) {
+          return mockJsonResponse({
+            status: "ok",
+            version: "0.1.0",
+            llm_provider: "none",
+            database: "sqlite",
+          });
+        }
+        if (url.endsWith("/courses/ds")) {
+          return mockJsonResponse(MOCK_DS_COURSE);
+        }
+        if (url.endsWith("/courses/ds/graph")) {
+          return mockJsonResponse({
+            course_slug: "ds",
+            nodes: MOCK_DS_NODES,
+            edges: MOCK_DS_EDGES,
+          });
+        }
+        return mockJsonResponse({ detail: "Not found" }, 404);
+      }),
+    );
+
+    render(
+      <SessionProvider>
+        <ConceptMapView />
+      </SessionProvider>,
+    );
+
+    const notice = await screen.findByText(/No active learner session/i);
+    expect(notice.closest("[role='status']")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mastery state legend")).toHaveTextContent(/Unseen\s*\(20\)/);
+  });
+
+  it("surfaces API errors explicitly without mock fallback", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(async (url: string) => {
