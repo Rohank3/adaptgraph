@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.api.router import api_router
 from app.config import get_settings
 
 
@@ -52,6 +53,8 @@ def create_app() -> FastAPI:
             llm_provider=settings.llm_provider,
             database=db_kind,
         )
+
+    app.include_router(api_router)
 
     return app
 

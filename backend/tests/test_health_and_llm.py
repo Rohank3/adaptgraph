@@ -192,3 +192,30 @@ def test_openai_client_raises_on_empty_choices() -> None:
     )
     with pytest.raises(ValueError, match="Empty OpenAI phrasing response"):
         client.rewrite("Prompt", timeout_seconds=2.0)
+
+
+def test_app_mounts_all_v1_routers_without_duplicate_prefix() -> None:
+    paths = set(app.openapi()["paths"].keys())
+    assert not any(path.startswith("/api/v1/api/v1") for path in paths)
+    expected = {
+        "/api/v1/health",
+        "/api/v1/courses/{slug}",
+        "/api/v1/courses/{slug}/graph",
+        "/api/v1/learners",
+        "/api/v1/learners/{learner_id}/profile",
+        "/api/v1/learners/{learner_id}/diagnostic",
+        "/api/v1/learners/{learner_id}/practice/next",
+        "/api/v1/learners/{learner_id}/assess/answer",
+        "/api/v1/learners/{learner_id}/learnpath",
+        "/api/v1/learners/{learner_id}/progress",
+        "/api/v1/sandbox/presets",
+        "/api/v1/sandbox/questions",
+        "/api/v1/sandbox/grade",
+        "/api/v1/sandbox/replay",
+        "/api/v1/sandbox/simulate",
+    }
+    assert expected.issubset(paths)
+
+    client = TestClient(app)
+    res = client.get("/api/v1/sandbox/presets")
+    assert res.status_code == 200

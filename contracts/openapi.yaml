@@ -19,8 +19,956 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
+  /api/v1/courses/{slug}:
+    get:
+      tags:
+      - courses
+      summary: Get Course
+      operationId: get_course_api_v1_courses__slug__get
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Slug
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/courses/{slug}/graph:
+    get:
+      tags:
+      - courses
+      summary: Get Course Graph
+      operationId: get_course_graph_api_v1_courses__slug__graph_get
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Slug
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseGraphResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/learners:
+    post:
+      tags:
+      - learners
+      summary: Create Learner
+      operationId: create_learner_api_v1_learners_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LearnerCreateRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearnerCreateResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/learners/{learner_id}/profile:
+    get:
+      tags:
+      - learners
+      summary: Get Learner Profile
+      operationId: get_learner_profile_api_v1_learners__learner_id__profile_get
+      parameters:
+      - name: learner_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Learner Id
+      - name: X-Learner-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Learner-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearnerProfileResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/learners/{learner_id}/diagnostic:
+    get:
+      tags:
+      - diagnostic
+      summary: Get Diagnostic Questions
+      operationId: get_diagnostic_questions_api_v1_learners__learner_id__diagnostic_get
+      parameters:
+      - name: learner_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Learner Id
+      - name: mode
+        in: query
+        required: false
+        schema:
+          enum:
+          - quick
+          - full
+          type: string
+          default: quick
+          title: Mode
+      - name: X-Learner-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Learner-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiagnosticStartResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - diagnostic
+      summary: Submit Diagnostic
+      operationId: submit_diagnostic_api_v1_learners__learner_id__diagnostic_post
+      parameters:
+      - name: learner_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Learner Id
+      - name: X-Learner-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Learner-Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiagnosticSubmitRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiagnosticSubmitResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/learners/{learner_id}/practice/next:
+    get:
+      tags:
+      - practice
+      summary: Get Next Practice Question
+      operationId: get_next_practice_question_api_v1_learners__learner_id__practice_next_get
+      parameters:
+      - name: learner_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Learner Id
+      - name: concept_slug
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          title: Concept Slug
+      - name: mode
+        in: query
+        required: false
+        schema:
+          enum:
+          - practice
+          - reassess
+          type: string
+          default: practice
+          title: Mode
+      - name: X-Learner-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Learner-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeNextResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/learners/{learner_id}/assess/answer:
+    post:
+      tags:
+      - practice
+      summary: Submit Practice Answer
+      operationId: submit_practice_answer_api_v1_learners__learner_id__assess_answer_post
+      parameters:
+      - name: learner_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Learner Id
+      - name: X-Learner-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Learner-Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessAnswerRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessAnswerResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/learners/{learner_id}/learnpath:
+    get:
+      tags:
+      - learnpath-progress
+      summary: Get Learnpath
+      operationId: get_learnpath_api_v1_learners__learner_id__learnpath_get
+      parameters:
+      - name: learner_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Learner Id
+      - name: X-Learner-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Learner-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearnpathResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/learners/{learner_id}/progress:
+    get:
+      tags:
+      - learnpath-progress
+      summary: Get Progress
+      operationId: get_progress_api_v1_learners__learner_id__progress_get
+      parameters:
+      - name: learner_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Learner Id
+      - name: X-Learner-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Learner-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/sandbox/presets:
+    get:
+      tags:
+      - sandbox
+      summary: Get Sandbox Presets
+      operationId: get_sandbox_presets_api_v1_sandbox_presets_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SandboxPresetsResponse'
+  /api/v1/sandbox/questions:
+    post:
+      tags:
+      - sandbox
+      summary: Get Sandbox Questions
+      operationId: get_sandbox_questions_api_v1_sandbox_questions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SandboxQuestionsRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SandboxQuestionsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/sandbox/grade:
+    post:
+      tags:
+      - sandbox
+      summary: Grade Sandbox Answers
+      operationId: grade_sandbox_answers_api_v1_sandbox_grade_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SandboxGradeRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SandboxGradeResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/sandbox/replay:
+    post:
+      tags:
+      - sandbox
+      summary: Replay Sandbox Log
+      operationId: replay_sandbox_log_api_v1_sandbox_replay_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Replay Sandbox Log Api V1 Sandbox Replay Post
+  /api/v1/sandbox/simulate:
+    post:
+      tags:
+      - sandbox
+      summary: Simulate Sandbox Learner
+      operationId: simulate_sandbox_learner_api_v1_sandbox_simulate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SandboxSimulateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Simulate Sandbox Learner Api V1 Sandbox Simulate Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
+    AssessAnswerRequest:
+      properties:
+        question_id:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Question Id
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Answer
+        mode:
+          type: string
+          enum:
+          - practice
+          - reassess
+          title: Mode
+          default: practice
+        is_repeat:
+          type: boolean
+          title: Is Repeat
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - question_id
+      title: AssessAnswerRequest
+    AssessAnswerResponse:
+      properties:
+        is_correct:
+          type: boolean
+          title: Is Correct
+        solution_explanation:
+          type: string
+          title: Solution Explanation
+        concept_id:
+          type: string
+          title: Concept Id
+        bkt_before:
+          type: number
+          title: Bkt Before
+        bkt_after:
+          type: number
+          title: Bkt After
+        target_difficulty:
+          type: string
+          enum:
+          - easy
+          - medium
+          - hard
+          title: Target Difficulty
+        is_persistent_gap:
+          type: boolean
+          title: Is Persistent Gap
+        should_revisit_prereq:
+          type: boolean
+          title: Should Revisit Prereq
+        learnpath:
+          $ref: '#/components/schemas/LearnpathResponse'
+      additionalProperties: false
+      type: object
+      required:
+      - is_correct
+      - solution_explanation
+      - concept_id
+      - bkt_before
+      - bkt_after
+      - target_difficulty
+      - is_persistent_gap
+      - should_revisit_prereq
+      - learnpath
+      title: AssessAnswerResponse
+    BKTDefaultsSchema:
+      properties:
+        p_init:
+          type: number
+          maximum: 0.99
+          minimum: 0.01
+          title: P Init
+        p_transit:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: P Transit
+        p_guess:
+          type: number
+          maximum: 0.49
+          minimum: 0.0
+          title: P Guess
+        p_slip:
+          type: number
+          maximum: 0.49
+          minimum: 0.0
+          title: P Slip
+      additionalProperties: false
+      type: object
+      required:
+      - p_init
+      - p_transit
+      - p_guess
+      - p_slip
+      title: BKTDefaultsSchema
+    BKTOverridesSchema:
+      properties:
+        p_init:
+          anyOf:
+          - type: number
+            maximum: 0.99
+            minimum: 0.01
+          - type: 'null'
+          title: P Init
+        p_transit:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            minimum: 0.0
+          - type: 'null'
+          title: P Transit
+        p_guess:
+          anyOf:
+          - type: number
+            maximum: 0.49
+            minimum: 0.0
+          - type: 'null'
+          title: P Guess
+        p_slip:
+          anyOf:
+          - type: number
+            maximum: 0.49
+            minimum: 0.0
+          - type: 'null'
+          title: P Slip
+        weak_below:
+          anyOf:
+          - type: number
+            maximum: 0.9
+            minimum: 0.1
+          - type: 'null'
+          title: Weak Below
+        mastered_at:
+          anyOf:
+          - type: number
+            maximum: 0.99
+            minimum: 0.5
+          - type: 'null'
+          title: Mastered At
+      additionalProperties: false
+      type: object
+      title: BKTOverridesSchema
+    COAccuracyItem:
+      properties:
+        code:
+          type: string
+          title: Code
+        correct_count:
+          type: integer
+          title: Correct Count
+        total_count:
+          type: integer
+          title: Total Count
+        accuracy:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Accuracy
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      - correct_count
+      - total_count
+      - accuracy
+      title: COAccuracyItem
+    COReadinessItem:
+      properties:
+        code:
+          type: string
+          title: Code
+        observed_mean:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Observed Mean
+        observed_count:
+          type: integer
+          title: Observed Count
+        total_count:
+          type: integer
+          title: Total Count
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      - observed_mean
+      - observed_count
+      - total_count
+      title: COReadinessItem
+    ConceptMasterySummary:
+      properties:
+        mastery_score:
+          type: number
+          title: Mastery Score
+        status:
+          type: string
+          enum:
+          - unseen
+          - inferred
+          - observed
+          title: Status
+        target_difficulty:
+          type: string
+          enum:
+          - easy
+          - medium
+          - hard
+          title: Target Difficulty
+        is_persistent_gap:
+          type: boolean
+          title: Is Persistent Gap
+        recent_misses_last_5:
+          type: integer
+          title: Recent Misses Last 5
+        attempt_count:
+          type: integer
+          title: Attempt Count
+      additionalProperties: false
+      type: object
+      required:
+      - mastery_score
+      - status
+      - target_difficulty
+      - is_persistent_gap
+      - recent_misses_last_5
+      - attempt_count
+      title: ConceptMasterySummary
+    CourseGraphResponse:
+      properties:
+        course_slug:
+          type: string
+          title: Course Slug
+        nodes:
+          items:
+            $ref: '#/components/schemas/GraphNodeSchema'
+          type: array
+          title: Nodes
+        edges:
+          items:
+            $ref: '#/components/schemas/GraphEdgeSchema'
+          type: array
+          title: Edges
+      additionalProperties: false
+      type: object
+      required:
+      - course_slug
+      - nodes
+      - edges
+      title: CourseGraphResponse
+    CourseOutcomeSchema:
+      properties:
+        code:
+          type: string
+          title: Code
+        description:
+          type: string
+          title: Description
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      - description
+      title: CourseOutcomeSchema
+    CourseResponse:
+      properties:
+        slug:
+          type: string
+          title: Slug
+        title:
+          type: string
+          title: Title
+        version:
+          type: string
+          title: Version
+        description:
+          type: string
+          title: Description
+        bkt_defaults:
+          $ref: '#/components/schemas/BKTDefaultsSchema'
+        thresholds:
+          $ref: '#/components/schemas/ThresholdsSchema'
+        course_outcomes:
+          items:
+            $ref: '#/components/schemas/CourseOutcomeSchema'
+          type: array
+          title: Course Outcomes
+      additionalProperties: false
+      type: object
+      required:
+      - slug
+      - title
+      - version
+      - description
+      - bkt_defaults
+      - thresholds
+      - course_outcomes
+      title: CourseResponse
+    DiagnosticAnswerItem:
+      properties:
+        question_id:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Question Id
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Answer
+        skipped:
+          type: boolean
+          title: Skipped
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - question_id
+      title: DiagnosticAnswerItem
+    DiagnosticResultItem:
+      properties:
+        question_id:
+          type: string
+          title: Question Id
+        concept_id:
+          type: string
+          title: Concept Id
+        is_correct:
+          type: boolean
+          title: Is Correct
+        skipped:
+          type: boolean
+          title: Skipped
+        solution_explanation:
+          type: string
+          title: Solution Explanation
+        bkt_before:
+          type: number
+          title: Bkt Before
+        bkt_after:
+          type: number
+          title: Bkt After
+      additionalProperties: false
+      type: object
+      required:
+      - question_id
+      - concept_id
+      - is_correct
+      - skipped
+      - solution_explanation
+      - bkt_before
+      - bkt_after
+      title: DiagnosticResultItem
+    DiagnosticStartResponse:
+      properties:
+        mode:
+          type: string
+          enum:
+          - quick
+          - full
+          title: Mode
+        questions:
+          items:
+            $ref: '#/components/schemas/PublicQuestionSchema'
+          type: array
+          title: Questions
+      additionalProperties: false
+      type: object
+      required:
+      - mode
+      - questions
+      title: DiagnosticStartResponse
+    DiagnosticSubmitRequest:
+      properties:
+        mode:
+          type: string
+          enum:
+          - quick
+          - full
+          title: Mode
+        answers:
+          items:
+            $ref: '#/components/schemas/DiagnosticAnswerItem'
+          type: array
+          minItems: 1
+          title: Answers
+      additionalProperties: false
+      type: object
+      required:
+      - mode
+      - answers
+      title: DiagnosticSubmitRequest
+    DiagnosticSubmitResponse:
+      properties:
+        profile:
+          $ref: '#/components/schemas/LearnerProfileResponse'
+        results:
+          items:
+            $ref: '#/components/schemas/DiagnosticResultItem'
+          type: array
+          title: Results
+        learnpath:
+          $ref: '#/components/schemas/LearnpathResponse'
+      additionalProperties: false
+      type: object
+      required:
+      - profile
+      - results
+      - learnpath
+      title: DiagnosticSubmitResponse
+    DownstreamGapItem:
+      properties:
+        concept_id:
+          type: string
+          title: Concept Id
+        root_gaps:
+          items:
+            type: string
+          type: array
+          title: Root Gaps
+      additionalProperties: false
+      type: object
+      required:
+      - concept_id
+      - root_gaps
+      title: DownstreamGapItem
+    GraphEdgeSchema:
+      properties:
+        prereq_id:
+          type: string
+          title: Prereq Id
+        concept_id:
+          type: string
+          title: Concept Id
+      additionalProperties: false
+      type: object
+      required:
+      - prereq_id
+      - concept_id
+      title: GraphEdgeSchema
+    GraphNodeSchema:
+      properties:
+        concept_id:
+          type: string
+          title: Concept Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+        tier:
+          type: integer
+          title: Tier
+        co_ids:
+          items:
+            type: string
+          type: array
+          title: Co Ids
+        study_note_md:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Study Note Md
+      additionalProperties: false
+      type: object
+      required:
+      - concept_id
+      - title
+      - description
+      - tier
+      - co_ids
+      title: GraphNodeSchema
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
     HealthResponse:
       properties:
         status:
@@ -51,3 +999,632 @@ components:
       - llm_provider
       - database
       title: HealthResponse
+    LearnerCreateRequest:
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Name
+        email:
+          type: string
+          maxLength: 255
+          minLength: 3
+          title: Email
+        course_slug:
+          type: string
+          pattern: ^[a-z][a-z0-9_]*$
+          title: Course Slug
+          default: ds
+        target_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Target Date
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - email
+      title: LearnerCreateRequest
+    LearnerCreateResponse:
+      properties:
+        learner_id:
+          type: string
+          title: Learner Id
+        name:
+          type: string
+          title: Name
+        course_slug:
+          type: string
+          title: Course Slug
+        target_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Target Date
+        session_token:
+          type: string
+          title: Session Token
+      additionalProperties: false
+      type: object
+      required:
+      - learner_id
+      - name
+      - course_slug
+      - session_token
+      title: LearnerCreateResponse
+    LearnerProfileResponse:
+      properties:
+        learner_id:
+          type: string
+          title: Learner Id
+        name:
+          type: string
+          title: Name
+        course_slug:
+          type: string
+          title: Course Slug
+        concepts:
+          additionalProperties:
+            $ref: '#/components/schemas/ConceptMasterySummary'
+          type: object
+          title: Concepts
+        summary:
+          $ref: '#/components/schemas/ProfileSummary'
+        co_readiness:
+          items:
+            $ref: '#/components/schemas/COReadinessItem'
+          type: array
+          title: Co Readiness
+      additionalProperties: false
+      type: object
+      required:
+      - learner_id
+      - name
+      - course_slug
+      - concepts
+      - summary
+      - co_readiness
+      title: LearnerProfileResponse
+    LearnpathItem:
+      properties:
+        concept_id:
+          type: string
+          title: Concept Id
+        bucket:
+          type: string
+          enum:
+          - observed_root_gap
+          - observed_downstream_gap
+          - inferred_weak
+          - developing
+          title: Bucket
+        mastery_score:
+          type: number
+          title: Mastery Score
+        status:
+          type: string
+          enum:
+          - unseen
+          - inferred
+          - observed
+          title: Status
+        target_difficulty:
+          type: string
+          enum:
+          - easy
+          - medium
+          - hard
+          title: Target Difficulty
+        root_gaps:
+          items:
+            type: string
+          type: array
+          title: Root Gaps
+        co_ids:
+          items:
+            type: string
+          type: array
+          title: Co Ids
+        rationale_text:
+          type: string
+          title: Rationale Text
+        rationale_source:
+          type: string
+          enum:
+          - template
+          - llm
+          title: Rationale Source
+      additionalProperties: false
+      type: object
+      required:
+      - concept_id
+      - bucket
+      - mastery_score
+      - status
+      - target_difficulty
+      - root_gaps
+      - co_ids
+      - rationale_text
+      - rationale_source
+      title: LearnpathItem
+    LearnpathResponse:
+      properties:
+        status:
+          type: string
+          enum:
+          - active
+          - all_mastered
+          title: Status
+        root_gaps:
+          items:
+            type: string
+          type: array
+          title: Root Gaps
+        downstream_gaps:
+          items:
+            $ref: '#/components/schemas/DownstreamGapItem'
+          type: array
+          title: Downstream Gaps
+        items:
+          items:
+            $ref: '#/components/schemas/LearnpathItem'
+          type: array
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      - root_gaps
+      - downstream_gaps
+      - items
+      title: LearnpathResponse
+    PracticeNextResponse:
+      properties:
+        question:
+          $ref: '#/components/schemas/PublicQuestionSchema'
+        mode:
+          type: string
+          enum:
+          - practice
+          - reassess
+          title: Mode
+        is_repeat:
+          type: boolean
+          title: Is Repeat
+        target_difficulty:
+          type: string
+          enum:
+          - easy
+          - medium
+          - hard
+          title: Target Difficulty
+      additionalProperties: false
+      type: object
+      required:
+      - question
+      - mode
+      - is_repeat
+      - target_difficulty
+      title: PracticeNextResponse
+    ProfileSummary:
+      properties:
+        observed_count:
+          type: integer
+          title: Observed Count
+        inferred_count:
+          type: integer
+          title: Inferred Count
+        mastered_count:
+          type: integer
+          title: Mastered Count
+        persistent_gap_count:
+          type: integer
+          title: Persistent Gap Count
+      additionalProperties: false
+      type: object
+      required:
+      - observed_count
+      - inferred_count
+      - mastered_count
+      - persistent_gap_count
+      title: ProfileSummary
+    ProgressDeltaItem:
+      properties:
+        concept_id:
+          type: string
+          title: Concept Id
+        pre_bkt:
+          type: number
+          title: Pre Bkt
+        latest_bkt:
+          type: number
+          title: Latest Bkt
+        delta:
+          type: number
+          title: Delta
+        attempt_count:
+          type: integer
+          title: Attempt Count
+      additionalProperties: false
+      type: object
+      required:
+      - concept_id
+      - pre_bkt
+      - latest_bkt
+      - delta
+      - attempt_count
+      title: ProgressDeltaItem
+    ProgressResponse:
+      properties:
+        series:
+          items:
+            $ref: '#/components/schemas/ProgressSeriesItem'
+          type: array
+          title: Series
+        deltas:
+          items:
+            $ref: '#/components/schemas/ProgressDeltaItem'
+          type: array
+          title: Deltas
+        co_accuracy:
+          items:
+            $ref: '#/components/schemas/COAccuracyItem'
+          type: array
+          title: Co Accuracy
+      additionalProperties: false
+      type: object
+      required:
+      - series
+      - deltas
+      - co_accuracy
+      title: ProgressResponse
+    ProgressSeriesItem:
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          title: Timestamp
+        concept_id:
+          type: string
+          title: Concept Id
+        bkt_after:
+          type: number
+          title: Bkt After
+        mode:
+          type: string
+          enum:
+          - diagnostic_quick
+          - diagnostic_full
+          - practice
+          - reassess
+          title: Mode
+        is_correct:
+          type: boolean
+          title: Is Correct
+      additionalProperties: false
+      type: object
+      required:
+      - timestamp
+      - concept_id
+      - bkt_after
+      - mode
+      - is_correct
+      title: ProgressSeriesItem
+    PublicQuestionSchema:
+      properties:
+        id:
+          type: string
+          title: Id
+        concept_id:
+          type: string
+          title: Concept Id
+        difficulty:
+          type: string
+          enum:
+          - easy
+          - medium
+          - hard
+          title: Difficulty
+        format:
+          type: string
+          enum:
+          - mcq
+          - trace_output
+          - complexity
+          - fill_blank
+          title: Format
+        prompt:
+          type: string
+          title: Prompt
+        code_snippet:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Code Snippet
+        code_language:
+          anyOf:
+          - type: string
+            enum:
+            - cpp17
+            - c11
+          - type: 'null'
+          title: Code Language
+        options:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/QuestionOptionSchema'
+            type: array
+          - type: 'null'
+          title: Options
+        co_ids:
+          items:
+            type: string
+          type: array
+          title: Co Ids
+        tags:
+          items:
+            type: string
+          type: array
+          title: Tags
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - concept_id
+      - difficulty
+      - format
+      - prompt
+      - co_ids
+      - tags
+      title: PublicQuestionSchema
+      description: Question representation without answer keys.
+    QuestionOptionSchema:
+      properties:
+        id:
+          type: string
+          title: Id
+        text:
+          type: string
+          title: Text
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - text
+      title: QuestionOptionSchema
+    SandboxGradeAnswerItem:
+      properties:
+        question_id:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Question Id
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Answer
+        skipped:
+          type: boolean
+          title: Skipped
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - question_id
+      title: SandboxGradeAnswerItem
+    SandboxGradeRequest:
+      properties:
+        answers:
+          items:
+            $ref: '#/components/schemas/SandboxGradeAnswerItem'
+          type: array
+          minItems: 1
+          title: Answers
+        bkt_overrides:
+          $ref: '#/components/schemas/BKTOverridesSchema'
+      additionalProperties: false
+      type: object
+      required:
+      - answers
+      title: SandboxGradeRequest
+    SandboxGradeResponse:
+      properties:
+        results:
+          items:
+            $ref: '#/components/schemas/SandboxGradeResultItem'
+          type: array
+          title: Results
+        trace:
+          additionalProperties: true
+          type: object
+          title: Trace
+        dag_summary:
+          additionalProperties: true
+          type: object
+          title: Dag Summary
+      additionalProperties: false
+      type: object
+      required:
+      - results
+      - trace
+      - dag_summary
+      title: SandboxGradeResponse
+    SandboxGradeResultItem:
+      properties:
+        question_id:
+          type: string
+          title: Question Id
+        concept_id:
+          type: string
+          title: Concept Id
+        difficulty:
+          type: string
+          enum:
+          - easy
+          - medium
+          - hard
+          title: Difficulty
+        is_correct:
+          type: boolean
+          title: Is Correct
+        skipped:
+          type: boolean
+          title: Skipped
+        solution_explanation:
+          type: string
+          title: Solution Explanation
+      additionalProperties: false
+      type: object
+      required:
+      - question_id
+      - concept_id
+      - difficulty
+      - is_correct
+      - skipped
+      - solution_explanation
+      title: SandboxGradeResultItem
+    SandboxPresetItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        label:
+          type: string
+          title: Label
+        description:
+          type: string
+          title: Description
+        true_mastery:
+          additionalProperties:
+            type: number
+          type: object
+          title: True Mastery
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - label
+      - description
+      - true_mastery
+      title: SandboxPresetItem
+    SandboxPresetsResponse:
+      properties:
+        presets:
+          items:
+            $ref: '#/components/schemas/SandboxPresetItem'
+          type: array
+          title: Presets
+      additionalProperties: false
+      type: object
+      required:
+      - presets
+      title: SandboxPresetsResponse
+    SandboxQuestionsRequest:
+      properties:
+        concept_slugs:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Concept Slugs
+        limit_per_concept:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Limit Per Concept
+          default: 2
+      additionalProperties: false
+      type: object
+      required:
+      - concept_slugs
+      title: SandboxQuestionsRequest
+    SandboxQuestionsResponse:
+      properties:
+        questions:
+          items:
+            $ref: '#/components/schemas/PublicQuestionSchema'
+          type: array
+          title: Questions
+      additionalProperties: false
+      type: object
+      required:
+      - questions
+      title: SandboxQuestionsResponse
+    SandboxSimulateRequest:
+      properties:
+        course_slug:
+          type: string
+          pattern: ^[a-z][a-z0-9_]*$
+          title: Course Slug
+          default: ds
+        true_mastery:
+          additionalProperties:
+            type: number
+          type: object
+          title: True Mastery
+        attempts_per_concept:
+          type: integer
+          maximum: 20.0
+          minimum: 1.0
+          title: Attempts Per Concept
+          default: 3
+        bkt_overrides:
+          $ref: '#/components/schemas/BKTOverridesSchema'
+        seed:
+          type: integer
+          title: Seed
+          default: 42
+      additionalProperties: false
+      type: object
+      required:
+      - true_mastery
+      title: SandboxSimulateRequest
+    ThresholdsSchema:
+      properties:
+        weak_below:
+          type: number
+          maximum: 0.9
+          minimum: 0.1
+          title: Weak Below
+        mastered_at:
+          type: number
+          maximum: 0.99
+          minimum: 0.5
+          title: Mastered At
+      additionalProperties: false
+      type: object
+      required:
+      - weak_below
+      - mastered_at
+      title: ThresholdsSchema
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
