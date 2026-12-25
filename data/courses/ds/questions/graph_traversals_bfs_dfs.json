@@ -1,0 +1,141 @@
+{
+  "concept_id": "graph_traversals_bfs_dfs",
+  "questions": [
+    {
+      "id": "graph_traversals_bfs_dfs_01",
+      "concept_id": "graph_traversals_bfs_dfs",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "Which data structure is used to implement breadth-first traversal in discovery order?",
+      "accepted_answers": [
+        "queue",
+        "FIFO queue",
+        "fifo queue"
+      ],
+      "solution_explanation": "A FIFO queue processes all vertices at a given distance before those at the next distance.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graph_traversals_bfs_dfs_02",
+      "concept_id": "graph_traversals_bfs_dfs",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which traversal finds a shortest path by number of edges from one source in an unweighted graph?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Depth-first search"
+        },
+        {
+          "id": "b",
+          "text": "Inorder traversal"
+        },
+        {
+          "id": "c",
+          "text": "Breadth-first search"
+        },
+        {
+          "id": "d",
+          "text": "Postorder traversal"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "BFS visits vertices in increasing distance from the source.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graph_traversals_bfs_dfs_03",
+      "concept_id": "graph_traversals_bfs_dfs",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <queue>\n#include <vector>\nint main() {\n    std::vector<std::vector<int>> g{{1, 2}, {3}, {3}, {}};\n    bool seen[4]{};\n    std::queue<int> q; q.push(0); seen[0] = true;\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        std::cout << u;\n        for (int v : g[u]) {\n            if (!seen[v]) { seen[v] = true; q.push(v); }\n        }\n    }\n}",
+      "expected_answer": "0123",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "0 enqueues 1 then 2. Vertex 1 discovers 3, and 2 skips it because it is marked.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graph_traversals_bfs_dfs_04",
+      "concept_id": "graph_traversals_bfs_dfs",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "With adjacency lists, what is the tight worst-case time for DFS over all V vertices and E edges, including starting again on each unvisited component?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(V + E)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(V^2) for every graph"
+        },
+        {
+          "id": "c",
+          "text": "Theta(E log V)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(VE)"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "DFS visits all vertices and scans every adjacency list once.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graph_traversals_bfs_dfs_05",
+      "concept_id": "graph_traversals_bfs_dfs",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "During DFS of a directed graph, which observation proves a directed cycle?",
+      "options": [
+        {
+          "id": "a",
+          "text": "An edge to a vertex finished in an earlier component"
+        },
+        {
+          "id": "b",
+          "text": "Two vertices with equal outdegree"
+        },
+        {
+          "id": "c",
+          "text": "A vertex with no outgoing edges"
+        },
+        {
+          "id": "d",
+          "text": "An edge to a vertex currently on the recursion stack"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The active ancestor already has a DFS path to the current vertex. The edge back closes a directed cycle.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graph_traversals_bfs_dfs_06",
+      "concept_id": "graph_traversals_bfs_dfs",
+      "difficulty": "hard",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <vector>\nvoid visit(int u, const std::vector<std::vector<int>>& g, std::vector<bool>& seen) {\n    seen[u] = true;\n    std::cout << u;\n    for (int v : g[u]) if (!seen[v]) visit(v, g, seen);\n}\nint main() {\n    std::vector<std::vector<int>> g{{2, 1}, {3}, {3}, {0}};\n    std::vector<bool> seen(4, false);\n    visit(0, g, seen);\n}",
+      "expected_answer": "0231",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "DFS follows 0 -> 2 -> 3, skips visited 0, then visits 1 and skips visited 3.",
+      "co_ids": [
+        "CO6"
+      ]
+    }
+  ]
+}

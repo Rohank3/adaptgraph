@@ -1,0 +1,154 @@
+{
+  "concept_id": "heaps_priority_queues",
+  "questions": [
+    {
+      "id": "heaps_priority_queues_01",
+      "concept_id": "heaps_priority_queues",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which value appears at the root of a nonempty min-heap?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A minimum"
+        },
+        {
+          "id": "b",
+          "text": "A maximum"
+        },
+        {
+          "id": "c",
+          "text": "The median"
+        },
+        {
+          "id": "d",
+          "text": "The newest item"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "The root is no larger than each descendant along the path to it.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "heaps_priority_queues_02",
+      "concept_id": "heaps_priority_queues",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "What is the zero-based parent index of element 8 in an array-backed binary heap?",
+      "accepted_answers": [
+        "3"
+      ],
+      "solution_explanation": "The parent index is floor((8 - 1) / 2) = 3.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "heaps_priority_queues_03",
+      "concept_id": "heaps_priority_queues",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <queue>\nint main() {\n    std::priority_queue<int> pq;\n    pq.push(4); pq.push(8); pq.push(5); pq.pop();\n    std::cout << pq.top();\n}",
+      "expected_answer": "5",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The default priority queue removes the largest value, 8. The largest remaining value is 5.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "heaps_priority_queues_04",
+      "concept_id": "heaps_priority_queues",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "Which array satisfies max-heap order when read in level order?",
+      "options": [
+        {
+          "id": "a",
+          "text": "[9,4,8,7]"
+        },
+        {
+          "id": "b",
+          "text": "[8,9,4,2]"
+        },
+        {
+          "id": "c",
+          "text": "[9,7,8,4]"
+        },
+        {
+          "id": "d",
+          "text": "[9,7,10,4]"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "9 dominates 7 and 8, and 7 dominates its child 4.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "heaps_priority_queues_05",
+      "concept_id": "heaps_priority_queues",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "What is the tight worst-case running time of bottom-up Floyd heap construction on n elements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(n^2)"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "Most nodes sit near leaves. Summing the possible sift distances over all nodes gives linear work.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "heaps_priority_queues_06",
+      "concept_id": "heaps_priority_queues",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "After removing the maximum from [10, 8, 9, 4, 7, 5], move the last value to root and sift down. What is the result?",
+      "options": [
+        {
+          "id": "a",
+          "text": "[8,7,9,4,5]"
+        },
+        {
+          "id": "b",
+          "text": "[9,8,7,4,5]"
+        },
+        {
+          "id": "c",
+          "text": "[9,5,8,4,7]"
+        },
+        {
+          "id": "d",
+          "text": "[9,8,5,4,7]"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The replacement 5 swaps with the larger child 9 and stops at index 2, which is now a leaf.",
+      "co_ids": [
+        "CO5"
+      ]
+    }
+  ]
+}

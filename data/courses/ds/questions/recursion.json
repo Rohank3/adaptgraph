@@ -1,0 +1,130 @@
+{
+  "concept_id": "recursion",
+  "questions": [
+    {
+      "id": "recursion_01",
+      "concept_id": "recursion",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "What is the standard two-word term for a recursive function\u2019s stopping condition?",
+      "accepted_answers": [
+        "base case"
+      ],
+      "solution_explanation": "A base case directly returns a result for an input small enough to solve.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "recursion_02",
+      "concept_id": "recursion",
+      "difficulty": "easy",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint f(int n) { return n == 0 ? 0 : n + f(n - 1); }\nint main() {\n    std::cout << f(3);\n}",
+      "expected_answer": "6",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The returns add 3 + 2 + 1 + 0.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "recursion_03",
+      "concept_id": "recursion",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nvoid show(int n) {\n    if (n == 0) return;\n    std::cout << n;\n    show(n - 1);\n    std::cout << n;\n}\nint main() {\n    show(3);\n}",
+      "expected_answer": "321123",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "Each call prints before descending and again after its child returns.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "recursion_04",
+      "concept_id": "recursion",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "For f(n) with base n <= 1 and one call to f(n / 2) on larger integers, how many calls including the base call does f(10) make?",
+      "options": [
+        {
+          "id": "a",
+          "text": "3"
+        },
+        {
+          "id": "b",
+          "text": "5"
+        },
+        {
+          "id": "c",
+          "text": "4"
+        },
+        {
+          "id": "d",
+          "text": "10"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "Integer division gives the call sequence 10, 5, 2, 1.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "recursion_05",
+      "concept_id": "recursion",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "Every call with n > 0 invokes f(n-1) twice sequentially, and every call does constant local work. What is the tight peak stack space?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(2^n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n^2)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(1)"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "Each active path descends by one per level. The first branch returns before the second starts.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "recursion_06",
+      "concept_id": "recursion",
+      "difficulty": "hard",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint calls(int n) { return n <= 1 ? 1 : 1 + calls(n / 2) + calls(n - n / 2); }\nint main() {\n    std::cout << calls(5);\n}",
+      "expected_answer": "9",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The totals for inputs 0 through 5 are 1, 1, 3, 5, 7, and 9.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    }
+  ]
+}

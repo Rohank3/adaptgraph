@@ -1,0 +1,155 @@
+{
+  "concept_id": "linear_search",
+  "questions": [
+    {
+      "id": "linear_search_01",
+      "concept_id": "linear_search",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "What ordering does ordinary linear search require for the input array?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ascending"
+        },
+        {
+          "id": "b",
+          "text": "Descending"
+        },
+        {
+          "id": "c",
+          "text": "Any order"
+        },
+        {
+          "id": "d",
+          "text": "Unique sorted keys"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "It checks individual elements and does not use ordering.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "linear_search_02",
+      "concept_id": "linear_search",
+      "difficulty": "easy",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int a[] = {4, 8, 4};\n    int i = 0;\n    while (i < 3 && a[i] != 4) ++i;\n    std::cout << i;\n}",
+      "expected_answer": "0",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The first element already matches, so i stays zero.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "linear_search_03",
+      "concept_id": "linear_search",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "How many equality checks does first-match linear search make for an absent key in a 25-element array?",
+      "options": [
+        {
+          "id": "a",
+          "text": "24"
+        },
+        {
+          "id": "b",
+          "text": "25"
+        },
+        {
+          "id": "c",
+          "text": "26"
+        },
+        {
+          "id": "d",
+          "text": "5"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "It checks every element once.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "linear_search_04",
+      "concept_id": "linear_search",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int a[] = {3, 8, 3, 7, 3};\n    int last = -1;\n    for (int i = 0; i < 5; ++i) {\n        if (a[i] == 3) last = i;\n    }\n    std::cout << last;\n}",
+      "expected_answer": "4",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The loop replaces the saved index at each match and finishes with index 4.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "linear_search_05",
+      "concept_id": "linear_search",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "For a successful first-match search, the unique target is uniformly distributed over n positions. What is the expected comparison count?",
+      "options": [
+        {
+          "id": "a",
+          "text": "n/2"
+        },
+        {
+          "id": "b",
+          "text": "(n-1)/2"
+        },
+        {
+          "id": "c",
+          "text": "n"
+        },
+        {
+          "id": "d",
+          "text": "(n+1)/2"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The count ranges uniformly from 1 through n, whose average is (n+1)/2.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "linear_search_06",
+      "concept_id": "linear_search",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "A sentinel search saves a[n-1], overwrites it with key, stops at index i, and restores the saved value. For n > 0, when must it report the key absent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "i == n-1 and the saved value differs from key"
+        },
+        {
+          "id": "b",
+          "text": "i == n-1 in every case"
+        },
+        {
+          "id": "c",
+          "text": "i < n-1 and the saved value differs from key"
+        },
+        {
+          "id": "d",
+          "text": "i == n"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "A stop before the sentinel is a real match. A stop at the sentinel is real only when the original last value matches.",
+      "co_ids": [
+        "CO2"
+      ]
+    }
+  ]
+}

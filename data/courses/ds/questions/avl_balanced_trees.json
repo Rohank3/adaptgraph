@@ -1,0 +1,154 @@
+{
+  "concept_id": "avl_balanced_trees",
+  "questions": [
+    {
+      "id": "avl_balanced_trees_01",
+      "concept_id": "avl_balanced_trees",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which balance factors are allowed at every node of an AVL tree?",
+      "options": [
+        {
+          "id": "a",
+          "text": "0, 1, 2"
+        },
+        {
+          "id": "b",
+          "text": "-1, 0, 1"
+        },
+        {
+          "id": "c",
+          "text": "Only 0"
+        },
+        {
+          "id": "d",
+          "text": "-2, -1, 0"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "The absolute difference between subtree heights must be at most one.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "avl_balanced_trees_02",
+      "concept_id": "avl_balanced_trees",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "Which direction is the single rotation at the unbalanced node in an AVL left-left case?",
+      "accepted_answers": [
+        "right",
+        "right rotation"
+      ],
+      "solution_explanation": "A right rotation raises the left child and reduces the left-heavy imbalance.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "avl_balanced_trees_03",
+      "concept_id": "avl_balanced_trees",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "Insert 30, 10, then 20 into an empty AVL tree. What is the final root?",
+      "options": [
+        {
+          "id": "a",
+          "text": "10"
+        },
+        {
+          "id": "b",
+          "text": "30"
+        },
+        {
+          "id": "c",
+          "text": "20"
+        },
+        {
+          "id": "d",
+          "text": "There is no root"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "The left-right case rotates left at 10 and then right at 30, lifting 20.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "avl_balanced_trees_04",
+      "concept_id": "avl_balanced_trees",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "What is the tight worst-case search time for an AVL tree with n keys?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(1)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(log n)"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The AVL height is logarithmic in the number of nodes, and search follows one root-to-leaf path.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "avl_balanced_trees_05",
+      "concept_id": "avl_balanced_trees",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "In a right rotation at x with left child y, which subtree becomes x\u2019s new left child?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The original right subtree of y"
+        },
+        {
+          "id": "b",
+          "text": "The original left subtree of y"
+        },
+        {
+          "id": "c",
+          "text": "The original right subtree of x"
+        },
+        {
+          "id": "d",
+          "text": "The entire subtree rooted at y"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "Keys in y\u2019s original right subtree lie between y and x, so that subtree fits to the left of x after rotation.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "avl_balanced_trees_06",
+      "concept_id": "avl_balanced_trees",
+      "difficulty": "hard",
+      "format": "fill_blank",
+      "prompt": "With empty trees at height -1 and leaves at height 0, what is the minimum number of nodes in an AVL tree of height 4?",
+      "accepted_answers": [
+        "12"
+      ],
+      "solution_explanation": "The minimum counts satisfy M(h) = 1 + M(h-1) + M(h-2). Starting with 0 and 1 gives 2, 4, 7, and 12.",
+      "co_ids": [
+        "CO5"
+      ]
+    }
+  ]
+}

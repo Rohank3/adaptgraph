@@ -1,0 +1,130 @@
+{
+  "concept_id": "arrays_indexing",
+  "questions": [
+    {
+      "id": "arrays_indexing_01",
+      "concept_id": "arrays_indexing",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "What is the final valid index of a C++ array containing 12 elements?",
+      "accepted_answers": [
+        "11"
+      ],
+      "solution_explanation": "Zero-based indices run from 0 through 11.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "arrays_indexing_02",
+      "concept_id": "arrays_indexing",
+      "difficulty": "easy",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int a[] = {8, 3, 5, 1};\n    std::cout << a[a[3]];\n}",
+      "expected_answer": "3",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "a[3] is 1, and a[1] is 3.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "arrays_indexing_03",
+      "concept_id": "arrays_indexing",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "Which declaration for a C++17 function parameter preserves a built-in array bound of exactly five ints?",
+      "options": [
+        {
+          "id": "a",
+          "text": "int a[5]"
+        },
+        {
+          "id": "b",
+          "text": "int* a"
+        },
+        {
+          "id": "c",
+          "text": "int a[]"
+        },
+        {
+          "id": "d",
+          "text": "int (&a)[5]"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The reference binds to an array of five ints. Array parameters adjust to pointers.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "arrays_indexing_04",
+      "concept_id": "arrays_indexing",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int a[] = {2, 3, 4, 5};\n    for (int i = 1; i < 4; ++i) a[i] += a[i - 1];\n    std::cout << a[2] << \" \" << a[3];\n}",
+      "expected_answer": "9 14",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "Each update uses the preceding updated value, producing prefix sums 2, 5, 9, and 14.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "arrays_indexing_05",
+      "concept_id": "arrays_indexing",
+      "difficulty": "hard",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int a[] = {1, 2, 3, 4, 5};\n    for (int i = 3; i >= 0; --i) a[i + 1] = a[i];\n    std::cout << a[1] << \" \" << a[4];\n}",
+      "expected_answer": "1 4",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "Copying right to left preserves each original source until it is read.",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    },
+    {
+      "id": "arrays_indexing_06",
+      "concept_id": "arrays_indexing",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "A prefix array satisfies p[0] = 0 and p[i+1] = p[i] + a[i]. Which expression sums a[l] through a[r] inclusive?",
+      "options": [
+        {
+          "id": "a",
+          "text": "p[r] - p[l]"
+        },
+        {
+          "id": "b",
+          "text": "p[r+1] - p[l]"
+        },
+        {
+          "id": "c",
+          "text": "p[r+1] - p[l+1]"
+        },
+        {
+          "id": "d",
+          "text": "p[r] - p[l+1]"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "p[r+1] includes a[r], and p[l] removes all terms before a[l].",
+      "co_ids": [
+        "CO1",
+        "CO2"
+      ]
+    }
+  ]
+}

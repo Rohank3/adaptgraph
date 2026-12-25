@@ -1,0 +1,154 @@
+{
+  "concept_id": "sorting_advanced",
+  "questions": [
+    {
+      "id": "sorting_advanced_01",
+      "concept_id": "sorting_advanced",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which sort combines two sorted subranges after recursively sorting them?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Quicksort"
+        },
+        {
+          "id": "b",
+          "text": "Selection sort"
+        },
+        {
+          "id": "c",
+          "text": "Merge sort"
+        },
+        {
+          "id": "d",
+          "text": "Heap sort"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "Merge sort merges the sorted halves into a single sorted range.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_advanced_02",
+      "concept_id": "sorting_advanced",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "What is the usual name for the element chosen to split a quicksort partition?",
+      "accepted_answers": [
+        "pivot"
+      ],
+      "solution_explanation": "The pivot determines the partition boundaries.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_advanced_03",
+      "concept_id": "sorting_advanced",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "During a stable merge of adjacent sorted halves, which equal-key item should be emitted first?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The right item"
+        },
+        {
+          "id": "b",
+          "text": "The left item"
+        },
+        {
+          "id": "c",
+          "text": "The most recently inserted item"
+        },
+        {
+          "id": "d",
+          "text": "Either item gives the same stability"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "All left-half items originally preceded the right-half items.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_advanced_04",
+      "concept_id": "sorting_advanced",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <utility>\nint main() {\n    int a[] = {6, 2, 5, 1, 4};\n    int pivot = a[4];\n    int i = 0;\n    for (int j = 0; j < 4; ++j) {\n        if (a[j] < pivot) std::swap(a[i++], a[j]);\n    }\n    std::swap(a[i], a[4]);\n    for (int v : a) std::cout << v;\n}",
+      "expected_answer": "21465",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The smaller keys 2 and 1 move to the front. The pivot swaps into index 2, leaving 6 and 5 after it.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_advanced_05",
+      "concept_id": "sorting_advanced",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "Quicksort always uses the last element as the pivot and partitions strictly smaller keys before it. On strictly increasing n-element input, what is the tight running time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n^2)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(log n)"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "Every pivot is the maximum, so partition work sums across subarrays of lengths n, n - 1, and so on.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_advanced_06",
+      "concept_id": "sorting_advanced",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "When merging sorted halves to count inversions, right[j] is smaller than left[i]. If i is the first unused index in a left half of length L, how many cross-inversions does right[j] contribute?",
+      "options": [
+        {
+          "id": "a",
+          "text": "1"
+        },
+        {
+          "id": "b",
+          "text": "i"
+        },
+        {
+          "id": "c",
+          "text": "L - i - 1"
+        },
+        {
+          "id": "d",
+          "text": "L - i"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "Every left item from i through L - 1 is at least left[i], so all are strictly greater than right[j].",
+      "co_ids": [
+        "CO3"
+      ]
+    }
+  ]
+}

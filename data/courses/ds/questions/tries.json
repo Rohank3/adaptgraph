@@ -1,0 +1,154 @@
+{
+  "concept_id": "tries",
+  "questions": [
+    {
+      "id": "tries_01",
+      "concept_id": "tries",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "What does each edge usually represent in a character trie?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A sorted index"
+        },
+        {
+          "id": "b",
+          "text": "A full stored word"
+        },
+        {
+          "id": "c",
+          "text": "One character"
+        },
+        {
+          "id": "d",
+          "text": "A numeric priority"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "A path spells a prefix through its edge characters.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "tries_02",
+      "concept_id": "tries",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "After inserting only \"cart\", which statement is true about \"car\"?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is an exact word only"
+        },
+        {
+          "id": "b",
+          "text": "It is both an exact word and a prefix"
+        },
+        {
+          "id": "c",
+          "text": "It is neither"
+        },
+        {
+          "id": "d",
+          "text": "It is a prefix only"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The path for car exists, but the terminal marker belongs to cart.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "tries_03",
+      "concept_id": "tries",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "With constant-time child lookup, what is the tight worst-case time of an exact trie search for an m-character word?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(m)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(log m)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(m^2)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(1)"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "The lookup follows at most m edges and follows all of them for a present word.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "tries_04",
+      "concept_id": "tries",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    bool terminal[4] = {false, true, false, true};\n    int next_in_path[4] = {1, 2, 3, -1};\n    int count = 0;\n    for (int node = 0; node != -1; node = next_in_path[node])\n        if (terminal[node]) ++count;\n    std::cout << count;\n}",
+      "expected_answer": "2",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The path visits nodes 0 through 3. Nodes 1 and 3 mark stored words.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "tries_05",
+      "concept_id": "tries",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "A trie stores \"art\", \"artist\", and \"arc\". Which change deletes only \"art\"?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Remove the edge t under ar"
+        },
+        {
+          "id": "b",
+          "text": "Clear the terminal flag at art"
+        },
+        {
+          "id": "c",
+          "text": "Delete the entire ar subtree"
+        },
+        {
+          "id": "d",
+          "text": "Clear the terminal flag at artist"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "The art node must remain to reach artist, and clearing its marker preserves both other words.",
+      "co_ids": [
+        "CO5"
+      ]
+    },
+    {
+      "id": "tries_06",
+      "concept_id": "tries",
+      "difficulty": "hard",
+      "format": "fill_blank",
+      "prompt": "How many nodes including the root are in a character trie storing \"to\", \"tea\", \"ten\", and \"in\"?",
+      "accepted_answers": [
+        "8"
+      ],
+      "solution_explanation": "The distinct nonempty prefixes are t, to, te, tea, ten, i, and in. Add one root.",
+      "co_ids": [
+        "CO5"
+      ]
+    }
+  ]
+}

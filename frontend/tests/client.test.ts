@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ApiError,
+  createLearner,
+  fetchDiagnosticQuestions,
+  fetchLearnerProfile,
+  isMockModeEnabled,
+  setMockModeEnabled,
+  submitDiagnostic,
+} from "../src/api/client";
+import { MOCK_DS_NODES, MOCK_QUICK_CONCEPT_IDS } from "../src/api/mockData";
+
+describe("Typed API client", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    setMockModeEnabled(false);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("sends X-Learner-Token and throws ApiError without silent mock fallback on 403", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ detail: "Learner token mismatch", code: "forbidden" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchLearnerProfile("learner-1", "bad-token")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 403,
+      detail: "Learner token mismatch",
+      code: "forbidden",
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/learners/learner-1/profile",
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({
+          "X-Learner-Token": "bad-token",
+        }),
+      }),
+    );
+  });
+
+  it("throws ApiError instance on non-JSON error responses", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        json: async () => {
+          throw new Error("Unexpected token");
+        },
+      }),
+    );
+
+    await expect(
+      createLearner({ name: "Test", email: "test@example.edu", course_slug: "ds" }),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("covers all 7 tiers (0..6) in Quick Diagnostic and traces recursive root gaps", async () => {
+    const tiers = new Set(
+      MOCK_QUICK_CONCEPT_IDS.map(
+        (id) => MOCK_DS_NODES.find((n) => n.concept_id === id)?.tier,
+      ),
+    );
+    expect(tiers).toEqual(new Set([0, 1, 2, 3, 4, 5, 6]));
+
+    setMockModeEnabled(true);
+    const learner = await createLearner({
+      name: "Nilanjan",
+      email: "nilanjan@example.edu",
+      course_slug: "ds",
+      target_date: "2027-02-20",
+    });
+
+    const quick = await fetchDiagnosticQuestions(
+      learner.learner_id,
+      learner.session_token,
+      "quick",
+    );
+    expect(quick.mode).toBe("quick");
+    expect(quick.questions).toHaveLength(12);
+
+    const submitted = await submitDiagnostic(learner.learner_id, learner.session_token, {
+      mode: "quick",
+      answers: quick.questions.map((q) => ({
+        question_id: q.id,
+        answer: null,
+        skipped: true,
+      })),
+    });
+
+    expect(submitted.profile.summary.observed_count).toBe(12);
+    expect(submitted.profile.summary.inferred_count).toBe(8);
+    expect(submitted.learnpath.root_gaps).toEqual(["prog_basics"]);
+    const complexityDownstream = submitted.learnpath.downstream_gaps.find(
+      (d) => d.concept_id === "complexity_basics",
+    );
+    expect(complexityDownstream?.root_gaps).toEqual(["prog_basics"]);
+
+    const persistedProfile = await fetchLearnerProfile(
+      learner.learner_id,
+      learner.session_token,
+    );
+    expect(persistedProfile.summary.observed_count).toBe(12);
+  });
+
+  it("falls back to in-memory mock preference when localStorage throws", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Storage denied", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage denied", "SecurityError");
+    });
+
+    setMockModeEnabled(true);
+    expect(isMockModeEnabled()).toBe(true);
+    setMockModeEnabled(false);
+    expect(isMockModeEnabled()).toBe(false);
+  });
+});
