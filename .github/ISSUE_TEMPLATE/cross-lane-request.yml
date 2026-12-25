@@ -1,0 +1,71 @@
+name: Cross-Lane Request
+description: Request work, a bugfix, or a contract change from another team lane (M1 to M6)
+title: "[request][M? -> M?]: "
+labels: ["handoff", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form whenever your task needs changes outside your own lane. Do not edit another lane's files directly. GitHub Actions labels and assigns the target lane owner automatically (or tags them if their invite is still pending).
+  - type: dropdown
+    id: requesting_lane
+    attributes:
+      label: Requesting lane
+      options:
+        - M1 (Rohan - Lead / DevOps / LLM)
+        - M2 (Arnav - Backend & DB)
+        - M3 (Mayank - Adaptive Engine)
+        - M4 (Nilanjan - Frontend Core)
+        - M5 (Saksham - Frontend Graph, Analytics & Sandbox)
+        - M6 (Anuj - DS Pack & QA)
+    validations:
+      required: true
+  - type: dropdown
+    id: target_lane
+    attributes:
+      label: Target lane
+      options:
+        - M1 (Rohan - Lead / DevOps / LLM)
+        - M2 (Arnav - Backend & DB)
+        - M3 (Mayank - Adaptive Engine)
+        - M4 (Nilanjan - Frontend Core)
+        - M5 (Saksham - Frontend Graph, Analytics & Sandbox)
+        - M6 (Anuj - DS Pack & QA)
+    validations:
+      required: true
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: Is this blocking your current PR?
+      options:
+        - Not blocking (I can continue with mocks or other work)
+        - Blocking (adds the blocked label)
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Target paths or contract section
+      description: Exact files, endpoint paths, or schema fields needed from the target lane.
+      placeholder: e.g. contracts/api-contract.md (#8) or backend/app/engine/dag.py
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: Requested change and expected output
+      description: State the exact input, output, or behavior you need. Keep it concrete.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How the requester will verify this handoff is complete.
+    validations:
+      required: true
+  - type: input
+    id: related
+    attributes:
+      label: Related issue or PR (optional)
+      placeholder: "#6 or branch name"

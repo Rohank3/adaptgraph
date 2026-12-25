@@ -4,16 +4,18 @@ Team `Low_Cortisol` (`DMEE441_Low_Cortisol`) builds the DS-only generalized Adap
 
 ## Lane Assignments
 
-Fill in GitHub usernames as teammates accept collaborator invites on `Rohank3/adaptgraph`.
+Single source of truth for automation lives in [.github/lanes.json](../.github/lanes.json).
 
-| Slot | Role | GitHub | Owned Directories | Key Deliverable |
-| --- | --- | --- | --- | --- |
-| **M1** | Lead, DevOps & LLM Adapter | `@Rohank3` | `.github/`, `contracts/`, `docker-compose.yml`, `.env.example`, `backend/app/{main,config}.py`, `backend/app/llm/`, `backend/scripts/`, root docs | Scaffold, CI, rulesets, contracts, LLM adapter, PR reviews & merges |
-| **M2** | Backend API & Database | *(assign)* | `backend/app/{db,models,schemas,api}/`, `backend/alembic/`, `backend/tests/api/` | SQLAlchemy models, Alembic migrations, seed loader, all `/api/v1` endpoints, API tests |
-| **M3** | Adaptive Engine (pure Python) | *(assign)* | `backend/app/engine/`, `backend/tests/engine/` | BKT, DAG root-gap tracer, stratified diagnostic, difficulty/persistence, rationales, `replay.py`, `simulator.py`, unit tests |
-| **M4** | Frontend Core & Learner Flows | *(assign)* | `frontend/src/{api,components}/`, `frontend/src/features/{onboarding,diagnostic,practice,profile}/`, `frontend/src/App.tsx` | Typed API client, mock toggle, layout/nav, Onboarding, Diagnostic, Dashboard, Practice |
-| **M5** | Frontend Graph, Analytics & Sandbox | *(assign)* | `frontend/src/features/{graph,analytics,sandbox}/` | 20-node `@xyflow/react` DAG + drawer, Recharts Progress/CO views, 3-tab generalized Sandbox UI |
-| **M6** | DS Pack, Validation & QA | *(assign)* | `data/courses/ds/`, `data/fixtures/`, `data/scripts/`, `backend/tests/eval/`, `tests/e2e/`, `docs/EVALUATION.md` | 120 C/C++ graded questions (20 files), fixtures, Monte Carlo benchmark, Playwright E2E, demo script |
+| Slot | Role | Member | GitHub | Owned Directories | Key Deliverable |
+| --- | --- | --- | --- | --- | --- |
+| **M1** | Lead, DevOps & LLM Adapter | Rohan | `@Rohank3` | `.github/`, `contracts/`, `docker-compose.yml`, `.env.example`, `backend/app/{main,config}.py`, `backend/app/llm/`, `backend/scripts/`, root docs | Scaffold, CI, rulesets, contracts, LLM adapter, PR reviews & merges |
+| **M2** | Backend API & Database | Arnav Shahare | `@Arnavisnotsane` | `backend/app/{db,models,schemas,api}/`, `backend/alembic/`, `backend/tests/api/` | SQLAlchemy models, Alembic migrations, seed loader, all `/api/v1` endpoints, API tests |
+| **M3** | Adaptive Engine (pure Python) | Mayank Singh | `@MayankSingh-07` | `backend/app/engine/`, `backend/tests/engine/` | BKT, DAG root-gap tracer, stratified diagnostic, difficulty/persistence, rationales, `replay.py`, `simulator.py`, unit tests |
+| **M4** | Frontend Core & Learner Flows | Nilanjan Chavan | `@nilanjanchavan` | `frontend/src/{api,components}/`, `frontend/src/features/{onboarding,diagnostic,practice,profile}/`, `frontend/src/App.tsx` | Typed API client, mock toggle, layout/nav, Onboarding, Diagnostic, Dashboard, Practice |
+| **M5** | Frontend Graph, Analytics & Sandbox | Saksham | `@saksham3100` | `frontend/src/features/{graph,analytics,sandbox}/` | 20-node `@xyflow/react` DAG + drawer, Recharts Progress/CO views, 3-tab generalized Sandbox UI |
+| **M6** | DS Pack, Validation & QA | Anuj Parwal | `@anujparwal` | `data/courses/ds/`, `data/fixtures/`, `data/scripts/`, `backend/tests/eval/`, `tests/e2e/`, `docs/EVALUATION.md` | 120 C/C++ graded questions (20 files), fixtures, Monte Carlo benchmark, Playwright E2E, demo script |
+
+*Note on issue assignment:* GitHub blocks assigning issues to users with pending collaborator invites. The `.github/workflows/lane-routing.yml` workflow auto-assigns M2 to M5 open issues the moment each member accepts their invite (and supports manual sync via `workflow_dispatch`).
 
 ## Day-by-Day Round 1 Schedule (Dec 25 to Jan 10)
 
@@ -37,19 +39,19 @@ Fill in GitHub usernames as teammates accept collaborator invites on `Rohank3/ad
 5. Feed `AGENTS.md` and your issue link to your coding assistant before generating code.
 6. Push to `<type>/<lane>-<slug>`, verify CI checks turn green, and open a PR into `main`.
 
-## Anti-Collision Rules
+## Anti-Collision Rules and Cross-Lane Requests
 
-- Stay inside your owned directories. Need a file in another lane? Open an issue or ask that owner.
-- Never edit `contracts/` inside a feature PR. Open a dedicated `contract/` PR first.
+- Stay inside your owned directories. Need work, a bugfix, or an endpoint change from another lane? Open a **Cross-Lane Request** issue (`.github/ISSUE_TEMPLATE/cross-lane-request.yml`). GitHub Actions labels it `handoff` + `lane:m*` (plus `blocked` if blocking your PR) and assigns the target owner automatically (or `@mentions` them if their invite is still pending).
+- Never edit `contracts/` inside a feature PR. Open a Cross-Lane Request targeting M1 (`@Rohank3`) or a dedicated `contract/` PR first.
 - M4 and M5 work against fixture data matching `contracts/api-contract.md` until M2 finishes each endpoint; do not wait idle on backend PRs.
 - M6 edits one file per concept under `data/courses/ds/questions/<concept_id>.json` so reviewers never collide on monolithic JSON files.
 
 ## Enabling Required Approvals After Everyone Joins
 
-During Day-0 bootstrap, the `main` ruleset sets `required_approving_review_count` to `0` so M1 can merge setup PRs before teammates accept invites. Once M2 to M6 join and their usernames are uncommented in `.github/CODEOWNERS`, run this command (replace `<RULESET_ID>` from `gh api repos/Rohank3/adaptgraph/rulesets`):
+During Day-0 bootstrap, the `main` ruleset sets `required_approving_review_count` to `0` so M1 can merge setup PRs while pending invites are accepted. All 6 handles are already populated in `.github/CODEOWNERS`. Once Arnav, Mayank, Nilanjan, and Saksham accept their invites, bump `protect-main` (`id: 30449994`) to `required_approving_review_count: 1` and `require_code_owner_review: true`, keeping all 6 required status checks intact:
 
 ```powershell
-gh api --method PUT repos/Rohank3/adaptgraph/rulesets/<RULESET_ID> --input .github/ruleset-strict.json
+gh api --method PUT repos/Rohank3/adaptgraph/rulesets/30449994 --input .github/ruleset-strict.json
 ```
 
-Create a temporary JSON payload changing `required_approving_review_count` from `0` to `1` and `require_code_owner_review` to `true`, keeping all 6 required status checks intact. Delete the temporary file afterward.
+Delete the temporary JSON file afterward.

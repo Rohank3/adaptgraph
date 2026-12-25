@@ -6,14 +6,14 @@ Instructions for AI coding assistants used by team `Low_Cortisol` on `Rohank3/ad
 
 Ask the human which lane (`M1` to `M6`) they own before modifying code. Touch only files inside that lane:
 
-- **M1 (Lead, DevOps, LLM):** `.github/`, `contracts/`, `docker-compose.yml`, `.env.example`, `backend/app/main.py`, `backend/app/config.py`, `backend/app/llm/`, `backend/scripts/`, root docs (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, `docs/DECISIONS.md`, `docs/TEAM.md`).
-- **M2 (Backend & DB):** `backend/app/db/`, `backend/app/models/`, `backend/app/schemas/`, `backend/app/api/`, `backend/alembic/`, `backend/tests/api/`.
-- **M3 (Adaptive Engine):** `backend/app/engine/`, `backend/tests/engine/`.
-- **M4 (Frontend Core):** `frontend/src/api/`, `frontend/src/components/`, `frontend/src/features/{onboarding,diagnostic,practice,profile}/`, `frontend/src/App.tsx`.
-- **M5 (Frontend Graph, Analytics, Sandbox):** `frontend/src/features/{graph,analytics,sandbox}/`.
-- **M6 (DS Pack & QA):** `data/courses/ds/`, `data/fixtures/`, `data/scripts/`, `backend/tests/eval/`, `tests/e2e/`, `docs/EVALUATION.md`.
+- **M1 (Lead, DevOps, LLM - `@Rohank3`):** `.github/`, `contracts/`, `docker-compose.yml`, `.env.example`, `backend/app/main.py`, `backend/app/config.py`, `backend/app/llm/`, `backend/scripts/`, root docs (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, `docs/DECISIONS.md`, `docs/TEAM.md`).
+- **M2 (Backend & DB - `@Arnavisnotsane`):** `backend/app/db/`, `backend/app/models/`, `backend/app/schemas/`, `backend/app/api/`, `backend/alembic/`, `backend/tests/api/`.
+- **M3 (Adaptive Engine - `@MayankSingh-07`):** `backend/app/engine/`, `backend/tests/engine/`.
+- **M4 (Frontend Core - `@nilanjanchavan`):** `frontend/src/api/`, `frontend/src/components/`, `frontend/src/features/{onboarding,diagnostic,practice,profile}/`, `frontend/src/App.tsx`.
+- **M5 (Frontend Graph, Analytics, Sandbox - `@saksham3100`):** `frontend/src/features/{graph,analytics,sandbox}/`.
+- **M6 (DS Pack & QA - `@anujparwal`):** `data/courses/ds/`, `data/fixtures/`, `data/scripts/`, `backend/tests/eval/`, `tests/e2e/`, `docs/EVALUATION.md`.
 
-If a task requires editing another lane's directory, stop and tell the human to coordinate a separate PR with that owner.
+If a task requires changes inside another lane's directory, stop immediately. Do not edit those files. Draft a **Cross-Lane Request** issue body following `.github/ISSUE_TEMPLATE/cross-lane-request.yml` targeting that lane's owner (exact files, requested change, blocking status, and acceptance criteria), and ask the human to submit it on GitHub before proceeding with dependent work (or continue with typed mocks against `contracts/`).
 
 ## 2. Read Contracts Before Coding
 
