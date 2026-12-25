@@ -46,8 +46,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install jsonschema
-      # M6 flips this to --require-complete once all 120 questions (20 x 6) land.
-      - run: python data/scripts/validate_course_pack.py data/courses/ds
+      # All 20 concepts (120 questions, 2 easy/2 medium/2 hard each) are required.
+      - run: python data/scripts/validate_course_pack.py data/courses/ds --require-complete
 
   frontend-ci:
     name: frontend-ci
