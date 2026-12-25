@@ -1,0 +1,188 @@
+name: Lane Routing
+
+on:
+  issues:
+    types: [opened, labeled]
+  member:
+    types: [added]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  route-issues:
+    name: route-issues
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const path = require("path");
+            const configPath = path.join(process.env.GITHUB_WORKSPACE, ".github", "lanes.json");
+            const { lanes } = JSON.parse(fs.readFileSync(configPath, "utf8"));
+            const { owner, repo } = context.repo;
+
+            const laneByLabel = {};
+            const laneByHandle = {};
+            for (const [key, meta] of Object.entries(lanes)) {
+              laneByLabel[meta.label] = { key, ...meta };
+              laneByHandle[meta.handle.toLowerCase()] = { key, ...meta };
+            }
+
+            async function canAssign(username) {
+              try {
+                await github.rest.issues.checkUserCanBeAssigned({
+                  owner,
+                  repo,
+                  assignee: username,
+                });
+                return true;
+              } catch (err) {
+                if (err.status === 404) return false;
+                throw err;
+              }
+            }
+
+            async function assignOrNotify(issueNumber, existingAssignees, handle, laneKey, role) {
+              const lowerSet = new Set(existingAssignees.map((u) => u.toLowerCase()));
+              if (lowerSet.has(handle.toLowerCase())) {
+                return;
+              }
+              if (await canAssign(handle)) {
+                await github.rest.issues.addAssignees({
+                  owner,
+                  repo,
+                  issue_number: issueNumber,
+                  assignees: [handle],
+                });
+                console.log(`Assigned #${issueNumber} to @${handle} (${laneKey}).`);
+                return;
+              }
+              const marker = `<!-- pending-assignee:${handle} -->`;
+              const { data: comments } = await github.rest.issues.listComments({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                per_page: 50,
+              });
+              if (comments.some((c) => (c.body || "").includes(marker))) {
+                return;
+              }
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                body:
+                  `${marker}\n` +
+                  `Target owner: @${handle} (${laneKey}: ${role}). ` +
+                  `GitHub blocks issue assignment until the collaborator invite is accepted. ` +
+                  `Once accepted, this issue will be assigned automatically.`,
+              });
+              console.log(`Commented pending-invite notice on #${issueNumber} for @${handle}.`);
+            }
+
+            function parseSection(body, heading) {
+              if (!body) return "";
+              const pattern = new RegExp(`###\\s+${heading}\\s*\\r?\\n+([^\\r\\n]+)`, "i");
+              const match = body.match(pattern);
+              return match ? match[1].trim() : "";
+            }
+
+            if (context.eventName === "issues") {
+              const issue = context.payload.issue;
+              if (!issue || issue.pull_request) return;
+
+              const labelsToAdd = new Set();
+              let targetLaneKey = null;
+
+              const targetField = parseSection(issue.body || "", "Target lane");
+              const laneMatch = targetField.match(/\b(M[1-6])\b/i);
+              if (laneMatch) {
+                targetLaneKey = laneMatch[1].toUpperCase();
+                labelsToAdd.add(lanes[targetLaneKey].label);
+                labelsToAdd.add("handoff");
+              }
+
+              const urgencyField = parseSection(
+                issue.body || "",
+                "Is this blocking your current PR\\?"
+              );
+              if (/^blocking\b/i.test(urgencyField)) {
+                labelsToAdd.add("blocked");
+              }
+
+              if (!targetLaneKey) {
+                for (const label of issue.labels || []) {
+                  const found = laneByLabel[label.name];
+                  if (found) {
+                    targetLaneKey = found.key;
+                    break;
+                  }
+                }
+              }
+
+              const currentLabels = new Set((issue.labels || []).map((l) => l.name));
+              const newLabels = [...labelsToAdd].filter((l) => !currentLabels.has(l));
+              if (newLabels.length > 0) {
+                await github.rest.issues.addLabels({
+                  owner,
+                  repo,
+                  issue_number: issue.number,
+                  labels: newLabels,
+                });
+              }
+
+              if (targetLaneKey && lanes[targetLaneKey]) {
+                const meta = lanes[targetLaneKey];
+                const existingAssignees = (issue.assignees || []).map((a) => a.login);
+                await assignOrNotify(
+                  issue.number,
+                  existingAssignees,
+                  meta.handle,
+                  targetLaneKey,
+                  meta.role
+                );
+              }
+              return;
+            }
+
+            // member:added or workflow_dispatch -> sync open lane issues
+            const targetHandles =
+              context.eventName === "member" && context.payload.member
+                ? [context.payload.member.login.toLowerCase()]
+                : Object.values(lanes).map((m) => m.handle.toLowerCase());
+
+            const { data: openIssues } = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              per_page: 100,
+            });
+
+            for (const issue of openIssues) {
+              if (issue.pull_request) continue;
+              const matchedLabels = (issue.labels || [])
+                .map((l) => laneByLabel[l.name])
+                .filter(Boolean);
+              if (matchedLabels.length === 0) continue;
+              const existingAssignees = (issue.assignees || []).map((a) => a.login);
+              for (const meta of matchedLabels) {
+                if (!targetHandles.includes(meta.handle.toLowerCase())) continue;
+                if (await canAssign(meta.handle)) {
+                  const lowerSet = new Set(existingAssignees.map((u) => u.toLowerCase()));
+                  if (!lowerSet.has(meta.handle.toLowerCase())) {
+                    await github.rest.issues.addAssignees({
+                      owner,
+                      repo,
+                      issue_number: issue.number,
+                      assignees: [meta.handle],
+                    });
+                    console.log(`Synced #${issue.number} -> @${meta.handle} (${meta.key}).`);
+                  }
+                }
+              }
+            }

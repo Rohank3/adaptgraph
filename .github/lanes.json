@@ -1,0 +1,40 @@
+{
+  "lanes": {
+    "M1": {
+      "name": "Rohan",
+      "handle": "Rohank3",
+      "label": "lane:m1",
+      "role": "Lead, DevOps & LLM Adapter"
+    },
+    "M2": {
+      "name": "Arnav Shahare",
+      "handle": "Arnavisnotsane",
+      "label": "lane:m2",
+      "role": "Backend API & Database"
+    },
+    "M3": {
+      "name": "Mayank Singh",
+      "handle": "MayankSingh-07",
+      "label": "lane:m3",
+      "role": "Adaptive Engine (pure Python)"
+    },
+    "M4": {
+      "name": "Nilanjan Chavan",
+      "handle": "nilanjanchavan",
+      "label": "lane:m4",
+      "role": "Frontend Core & Learner Flows"
+    },
+    "M5": {
+      "name": "Saksham",
+      "handle": "saksham3100",
+      "label": "lane:m5",
+      "role": "Frontend Graph, Analytics & Sandbox"
+    },
+    "M6": {
+      "name": "Anuj Parwal",
+      "handle": "anujparwal",
+      "label": "lane:m6",
+      "role": "DS Pack, Validation & QA"
+    }
+  }
+}
