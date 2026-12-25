@@ -35,11 +35,20 @@ Push incremental commits as you build. Avoid single large commits at the end of 
 - Once teammates M2 to M6 accept collaborator invites, M1 enables 1 required approving review and CODEOWNERS enforcement (command documented in [docs/TEAM.md](docs/TEAM.md)).
 - Complete the PR template checklist, including exact local verification results.
 
+## Requesting Work From Another Lane
+
+Do not edit files owned by another lane inside your branch. When you need a change, helper, bugfix, or endpoint adjustment from another teammate:
+
+1. Open an issue using the **Cross-Lane Request** template (`.github/ISSUE_TEMPLATE/cross-lane-request.yml`).
+2. Select your lane, the target lane, whether it blocks your current PR, and concrete acceptance criteria.
+3. The `lane-routing` GitHub Action adds `handoff`, the target `lane:m*` label, and `blocked` (when selected), and assigns the target owner automatically (or `@mentions` them if their collaborator invite is still pending).
+4. Reference that issue number in your PR (`Refs #<n>`).
+
 ## Contract Changes
 
 If you need a new API field, route, engine signature, or JSON schema property:
 
-1. Open a small PR touching `contracts/` only, labeled `type:contract`.
+1. Open a Cross-Lane Request targeting M1 (`@Rohank3`) or a small PR touching `contracts/` only, labeled `type:contract`.
 2. Wait for M1 review and notify affected lane owners before opening implementation PRs.
 3. Update `contracts/openapi.yaml` via `python backend/scripts/export_openapi.py` whenever FastAPI routes change.
 
