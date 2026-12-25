@@ -1,0 +1,140 @@
+{
+  "concept_id": "stacks_queues",
+  "questions": [
+    {
+      "id": "stacks_queues_01",
+      "concept_id": "stacks_queues",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "What four-letter acronym describes the removal order of a stack?",
+      "accepted_answers": [
+        "LIFO",
+        "lifo"
+      ],
+      "solution_explanation": "A stack is last in, first out.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "stacks_queues_02",
+      "concept_id": "stacks_queues",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which std::queue operation reads the oldest item without removing it?",
+      "options": [
+        {
+          "id": "a",
+          "text": "top()"
+        },
+        {
+          "id": "b",
+          "text": "back()"
+        },
+        {
+          "id": "c",
+          "text": "front()"
+        },
+        {
+          "id": "d",
+          "text": "pop()"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "front() accesses the oldest remaining item. pop() removes it.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "stacks_queues_03",
+      "concept_id": "stacks_queues",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <queue>\nint main() {\n    std::queue<int> q;\n    q.push(3); q.push(5); q.pop(); q.push(7);\n    std::cout << q.front() << \" \" << q.back();\n}",
+      "expected_answer": "5 7",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "Popping removes 3, leaving 5 at the front and newly added 7 at the back.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "stacks_queues_04",
+      "concept_id": "stacks_queues",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "In a capacity-5 circular queue, front is 4 and size is 3. What zero-based index receives the next enqueue?",
+      "options": [
+        {
+          "id": "a",
+          "text": "1"
+        },
+        {
+          "id": "b",
+          "text": "2"
+        },
+        {
+          "id": "c",
+          "text": "3"
+        },
+        {
+          "id": "d",
+          "text": "4"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "The next free index is (front + size) modulo capacity, so (4 + 3) % 5 is 2.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "stacks_queues_05",
+      "concept_id": "stacks_queues",
+      "difficulty": "hard",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <initializer_list>\n#include <stack>\nint main() {\n    std::stack<int> s;\n    for (int x : {8, 3, 2}) s.push(x);\n    int right = s.top(); s.pop();\n    int left = s.top(); s.pop();\n    s.push(left * right);\n    right = s.top(); s.pop();\n    std::cout << s.top() - right;\n}",
+      "expected_answer": "2",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The multiplication leaves 6 above 8, and postfix subtraction then computes 8 - 6.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "stacks_queues_06",
+      "concept_id": "stacks_queues",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "A queue uses an input stack and an output stack. When the output stack empties, dequeue moves all input items to it. What is the tight amortized time per operation over a sequence starting empty?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(1)"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "Each element is pushed, transferred once, and popped once. Summing this constant work per element bounds the entire sequence.",
+      "co_ids": [
+        "CO3"
+      ]
+    }
+  ]
+}

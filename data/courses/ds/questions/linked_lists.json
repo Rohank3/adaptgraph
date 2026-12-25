@@ -1,0 +1,145 @@
+{
+  "concept_id": "linked_lists",
+  "questions": [
+    {
+      "id": "linked_lists_01",
+      "concept_id": "linked_lists",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "Which C++17 literal denotes a null pointer at the end of a singly linked list?",
+      "accepted_answers": [
+        "nullptr"
+      ],
+      "solution_explanation": "nullptr converts to the null value of the node pointer type.",
+      "co_ids": [
+        "CO2",
+        "CO3"
+      ]
+    },
+    {
+      "id": "linked_lists_02",
+      "concept_id": "linked_lists",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "What does a node in a singly linked list need to link to the rest of the list?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A pointer to its successor"
+        },
+        {
+          "id": "b",
+          "text": "A pointer to its predecessor"
+        },
+        {
+          "id": "c",
+          "text": "An array index"
+        },
+        {
+          "id": "d",
+          "text": "A stored list length"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "The next pointer identifies the successor or holds nullptr at the tail.",
+      "co_ids": [
+        "CO2",
+        "CO3"
+      ]
+    },
+    {
+      "id": "linked_lists_03",
+      "concept_id": "linked_lists",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nstruct Node { int value; Node* next; };\nint main() {\n    Node tail{7, nullptr};\n    Node head{3, &tail};\n    Node mid{5, head.next};\n    head.next = &mid;\n    std::cout << head.next->value << \" \" << head.next->next->value;\n}",
+      "expected_answer": "5 7",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "mid points to the old successor before the head is linked to mid.",
+      "co_ids": [
+        "CO2",
+        "CO3"
+      ]
+    },
+    {
+      "id": "linked_lists_04",
+      "concept_id": "linked_lists",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "What is the tight worst-case time to find the last node from only the head of an n-node singly linked list?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(1)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(n^2)"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "Reaching the tail requires following every successor link.",
+      "co_ids": [
+        "CO2",
+        "CO3"
+      ]
+    },
+    {
+      "id": "linked_lists_05",
+      "concept_id": "linked_lists",
+      "difficulty": "hard",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nstruct Node { int value; Node* next; };\nint main() {\n    Node c{3, nullptr};\n    Node b{2, &c};\n    Node a{1, &b};\n    Node* prev = nullptr;\n    Node* cur = &a;\n    while (cur != nullptr) {\n        Node* next = cur->next;\n        cur->next = prev;\n        prev = cur;\n        cur = next;\n    }\n    std::cout << prev->value << \" \" << prev->next->next->value;\n}",
+      "expected_answer": "3 1",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "Reversing each link yields c -> b -> a and prev points to c.",
+      "co_ids": [
+        "CO2",
+        "CO3"
+      ]
+    },
+    {
+      "id": "linked_lists_06",
+      "concept_id": "linked_lists",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "In a cyclic singly linked list, slow advances one link and fast advances two. Both start at the head. After their first meeting after a move, how do you find the cycle entry?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Move fast alone one link"
+        },
+        {
+          "id": "b",
+          "text": "Reset slow to the head and move both one link until they meet"
+        },
+        {
+          "id": "c",
+          "text": "Reset both to the head"
+        },
+        {
+          "id": "d",
+          "text": "Move both two links until they meet"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "At the meeting, slow has traveled a multiple of the cycle length. The head and the meeting point are then equally far from the entry modulo that length.",
+      "co_ids": [
+        "CO2",
+        "CO3"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "concept_id": "trees_binary",
+  "questions": [
+    {
+      "id": "trees_binary_01",
+      "concept_id": "trees_binary",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "What is the maximum number of children a node can have in a binary tree?",
+      "accepted_answers": [
+        "2",
+        "two"
+      ],
+      "solution_explanation": "A binary node has at most a left child and a right child.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "trees_binary_02",
+      "concept_id": "trees_binary",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which traversal visits the root after both subtrees?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Preorder"
+        },
+        {
+          "id": "b",
+          "text": "Inorder"
+        },
+        {
+          "id": "c",
+          "text": "Postorder"
+        },
+        {
+          "id": "d",
+          "text": "Level order"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "Postorder traverses left and right before visiting the root.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "trees_binary_03",
+      "concept_id": "trees_binary",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nstruct Node { int key; Node* left; Node* right; };\nvoid visit(const Node* n) {\n    if (n == nullptr) return;\n    visit(n->left);\n    std::cout << n->key;\n    visit(n->right);\n}\nint main() {\n    Node left{2, nullptr, nullptr}, right{8, nullptr, nullptr};\n    Node root{5, &left, &right};\n    visit(&root);\n}",
+      "expected_answer": "258",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The visitor prints the left subtree, then the root, then the right subtree.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "trees_binary_04",
+      "concept_id": "trees_binary",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "A binary tree has root R, children A and B, and A has right child C. What is its level-order traversal, visiting left before right?",
+      "options": [
+        {
+          "id": "a",
+          "text": "R A C B"
+        },
+        {
+          "id": "b",
+          "text": "A C R B"
+        },
+        {
+          "id": "c",
+          "text": "C A B R"
+        },
+        {
+          "id": "d",
+          "text": "R A B C"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "Level order visits R, then A and B, then A\u2019s child C.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "trees_binary_05",
+      "concept_id": "trees_binary",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "What is the tight worst-case auxiliary call-stack space for recursive postorder on a binary tree with height h measured in edges?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(h + 1)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(1)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(log(h + 1))"
+        },
+        {
+          "id": "d",
+          "text": "Theta(2^h)"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "One active frame per node along a deepest path requires h + 1 frames, plus a constant for a null child.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "trees_binary_06",
+      "concept_id": "trees_binary",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "In a nonempty full binary tree, each internal node has exactly two children. If there are 7 internal nodes, how many leaves are there?",
+      "options": [
+        {
+          "id": "a",
+          "text": "7"
+        },
+        {
+          "id": "b",
+          "text": "8"
+        },
+        {
+          "id": "c",
+          "text": "14"
+        },
+        {
+          "id": "d",
+          "text": "15"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "There are 14 child edges and thus 15 total nodes. Subtracting 7 internal nodes leaves 8.",
+      "co_ids": [
+        "CO4"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "concept_id": "hashing",
+  "questions": [
+    {
+      "id": "hashing_01",
+      "concept_id": "hashing",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "When do two distinct keys collide in a hash table?",
+      "options": [
+        {
+          "id": "a",
+          "text": "They have the same value"
+        },
+        {
+          "id": "b",
+          "text": "They map to the same initial bucket"
+        },
+        {
+          "id": "c",
+          "text": "They arrive in reverse order"
+        },
+        {
+          "id": "d",
+          "text": "They are stored in different slots"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "A collision occurs when distinct keys produce the same initial bucket index.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "hashing_02",
+      "concept_id": "hashing",
+      "difficulty": "easy",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <initializer_list>\nint main() {\n    int buckets[5]{};\n    for (int key : {2, 7, 11}) ++buckets[key % 5];\n    std::cout << buckets[1] << \" \" << buckets[2];\n}",
+      "expected_answer": "1 2",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "11 maps to bucket 1, while 2 and 7 both map to bucket 2.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "hashing_03",
+      "concept_id": "hashing",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "With separate chaining, where does a new colliding key normally go?",
+      "options": [
+        {
+          "id": "a",
+          "text": "In the original bucket\u2019s chain"
+        },
+        {
+          "id": "b",
+          "text": "In the next free table slot"
+        },
+        {
+          "id": "c",
+          "text": "In a second table with the same size"
+        },
+        {
+          "id": "d",
+          "text": "In the bucket with the smallest index"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "A chain keeps all colliding entries accessible from their shared bucket.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "hashing_04",
+      "concept_id": "hashing",
+      "difficulty": "medium",
+      "format": "fill_blank",
+      "prompt": "A hash table with 12 keys and 8 buckets has what load factor? Give the decimal value.",
+      "accepted_answers": [
+        "1.5"
+      ],
+      "solution_explanation": "Load factor is entries divided by buckets, which is 12 / 8 = 1.5.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "hashing_05",
+      "concept_id": "hashing",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "Keys A and B have the same initial slot and B was inserted after A by linear probing. Why can marking A\u2019s slot as never used break lookup for B?",
+      "options": [
+        {
+          "id": "a",
+          "text": "B immediately moves to a new table"
+        },
+        {
+          "id": "b",
+          "text": "It changes B\u2019s hash function"
+        },
+        {
+          "id": "c",
+          "text": "The probe may stop at A\u2019s former slot"
+        },
+        {
+          "id": "d",
+          "text": "The lookup visits every slot twice"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "A never-used slot terminates unsuccessful probing, so lookup may never reach B. A tombstone preserves the probe chain.",
+      "co_ids": [
+        "CO4"
+      ]
+    },
+    {
+      "id": "hashing_06",
+      "concept_id": "hashing",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "A separate-chaining table has n distinct keys in a single unsorted bucket chain. What is the tight worst-case lookup time in that chain?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(1)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(n)"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "An absent key requires comparing against all n entries in the bucket.",
+      "co_ids": [
+        "CO4"
+      ]
+    }
+  ]
+}

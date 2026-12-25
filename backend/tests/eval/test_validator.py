@@ -25,8 +25,16 @@ def test_real_ds_dag_passes_structure_check() -> None:
     assert validate_course_pack(DS_PACK, require_complete=False) == []
 
 
-def test_real_ds_pack_fails_require_complete_before_questions_added() -> None:
-    errors = validate_course_pack(DS_PACK, require_complete=True)
+def test_real_ds_pack_passes_complete_check() -> None:
+    assert validate_course_pack(DS_PACK, require_complete=True) == []
+
+
+def test_missing_question_file_fails_complete_check(tmp_path: Path) -> None:
+    pack = _copy_ds(tmp_path)
+    (pack / "questions" / "prog_basics.json").unlink()
+
+    assert validate_course_pack(pack) == []
+    errors = validate_course_pack(pack, require_complete=True)
     assert any("Incomplete question bank" in err for err in errors)
 
 
