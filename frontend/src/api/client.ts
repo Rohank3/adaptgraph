@@ -1,20 +1,254 @@
-export interface HealthResponse {
-  status: "ok";
-  version: string;
-  llm_provider: "none" | "gemini" | "openai";
-  database: "sqlite" | "postgres" | "configured";
-}
+import { mockApi } from "./mockClient";
+import type {
+  ApiErrorPayload,
+  AssessAnswerRequest,
+  AssessAnswerResponse,
+  CourseGraphResponse,
+  CourseMetadata,
+  CreateLearnerRequest,
+  CreateLearnerResponse,
+  DiagnosticMode,
+  DiagnosticQuestionsResponse,
+  DiagnosticSubmitRequest,
+  DiagnosticSubmitResponse,
+  HealthResponse,
+  LearnerProfile,
+  LearnPathResponse,
+  PracticeMode,
+  PracticeNextResponse,
+  ProgressResponse,
+} from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+const MOCK_MODE_STORAGE_KEY = "adaptgraph.mock_mode";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly detail: string;
+  readonly code?: string;
+
+  constructor(status: number, detail: string, code?: string) {
+    super(detail);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
+    this.code = code;
+  }
+}
+
+export function isMockModeEnabled(): boolean {
+  if (typeof window === "undefined") {
+    return import.meta.env.VITE_USE_MOCK_API === "true";
+  }
+  const stored = window.localStorage.getItem(MOCK_MODE_STORAGE_KEY);
+  if (stored === "true") return true;
+  if (stored === "false") return false;
+  return import.meta.env.VITE_USE_MOCK_API === "true";
+}
+
+export function setMockModeEnabled(enabled: boolean): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(MOCK_MODE_STORAGE_KEY, enabled ? "true" : "false");
+  }
+}
+
+async function requestJson<T>(
+  path: string,
+  options: {
+    method?: "GET" | "POST";
+    token?: string;
+    body?: unknown;
+    signal?: AbortSignal;
+  } = {},
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  if (options.token) {
+    headers["X-Learner-Token"] = options.token;
+  }
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: options.method ?? "GET",
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    let detail = `Request failed with status ${response.status}`;
+    let code: string | undefined;
+    try {
+      const payload = (await response.json()) as Partial<ApiErrorPayload>;
+      if (typeof payload.detail === "string" && payload.detail.trim().length > 0) {
+        detail = payload.detail;
+      }
+      if (typeof payload.code === "string") {
+        code = payload.code;
+      }
+    } catch {
+      // Keep default HTTP status message when error body is not JSON.
+    }
+    throw new ApiError(response.status, detail, code);
+  }
+
+  return (await response.json()) as T;
+}
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  const response = await fetch(`${API_BASE}/health`, {
-    method: "GET",
-    headers: { Accept: "application/json" },
+  if (isMockModeEnabled()) {
+    return mockApi.fetchHealth();
+  }
+  return requestJson<HealthResponse>("/health", { signal });
+}
+
+export async function fetchCourse(slug: string, signal?: AbortSignal): Promise<CourseMetadata> {
+  if (isMockModeEnabled()) {
+    return mockApi.fetchCourse();
+  }
+  return requestJson<CourseMetadata>(`/courses/${encodeURIComponent(slug)}`, { signal });
+}
+
+export async function fetchCourseGraph(
+  slug: string,
+  signal?: AbortSignal,
+): Promise<CourseGraphResponse> {
+  if (isMockModeEnabled()) {
+    return mockApi.fetchCourseGraph();
+  }
+  return requestJson<CourseGraphResponse>(`/courses/${encodeURIComponent(slug)}/graph`, { signal });
+}
+
+export async function createLearner(
+  payload: CreateLearnerRequest,
+  signal?: AbortSignal,
+): Promise<CreateLearnerResponse> {
+  if (isMockModeEnabled()) {
+    return mockApi.createLearner(payload);
+  }
+  return requestJson<CreateLearnerResponse>("/learners", {
+    method: "POST",
+    body: payload,
     signal,
   });
-  if (!response.ok) {
-    throw new Error(`Health check failed with status ${response.status}`);
+}
+
+export async function fetchLearnerProfile(
+  learnerId: string,
+  token: string,
+  signal?: AbortSignal,
+): Promise<LearnerProfile> {
+  if (isMockModeEnabled()) {
+    return mockApi.fetchProfile(learnerId, token);
   }
-  return (await response.json()) as HealthResponse;
+  return requestJson<LearnerProfile>(`/learners/${encodeURIComponent(learnerId)}/profile`, {
+    token,
+    signal,
+  });
+}
+
+export async function fetchDiagnosticQuestions(
+  learnerId: string,
+  token: string,
+  mode: DiagnosticMode,
+  signal?: AbortSignal,
+): Promise<DiagnosticQuestionsResponse> {
+  if (isMockModeEnabled()) {
+    return mockApi.fetchDiagnosticQuestions(mode);
+  }
+  return requestJson<DiagnosticQuestionsResponse>(
+    `/learners/${encodeURIComponent(learnerId)}/diagnostic?mode=${encodeURIComponent(mode)}`,
+    { token, signal },
+  );
+}
+
+export async function submitDiagnostic(
+  learnerId: string,
+  token: string,
+  payload: DiagnosticSubmitRequest,
+  signal?: AbortSignal,
+): Promise<DiagnosticSubmitResponse> {
+  if (isMockModeEnabled()) {
+    return mockApi.submitDiagnostic(learnerId, token, payload);
+  }
+  return requestJson<DiagnosticSubmitResponse>(
+    `/learners/${encodeURIComponent(learnerId)}/diagnostic`,
+    {
+      method: "POST",
+      token,
+      body: payload,
+      signal,
+    },
+  );
+}
+
+export async function fetchNextPractice(
+  learnerId: string,
+  token: string,
+  conceptSlug: string,
+  mode: PracticeMode,
+  signal?: AbortSignal,
+): Promise<PracticeNextResponse> {
+  if (isMockModeEnabled()) {
+    return mockApi.fetchNextPractice(learnerId, token, conceptSlug, mode);
+  }
+  const params = new URLSearchParams({
+    concept_slug: conceptSlug,
+    mode,
+  });
+  return requestJson<PracticeNextResponse>(
+    `/learners/${encodeURIComponent(learnerId)}/practice/next?${params.toString()}`,
+    { token, signal },
+  );
+}
+
+export async function submitPracticeAnswer(
+  learnerId: string,
+  token: string,
+  payload: AssessAnswerRequest,
+  signal?: AbortSignal,
+): Promise<AssessAnswerResponse> {
+  if (isMockModeEnabled()) {
+    return mockApi.submitPracticeAnswer(learnerId, token, payload);
+  }
+  return requestJson<AssessAnswerResponse>(
+    `/learners/${encodeURIComponent(learnerId)}/assess/answer`,
+    {
+      method: "POST",
+      token,
+      body: payload,
+      signal,
+    },
+  );
+}
+
+export async function fetchLearnPath(
+  learnerId: string,
+  token: string,
+  signal?: AbortSignal,
+): Promise<LearnPathResponse> {
+  if (isMockModeEnabled()) {
+    return mockApi.fetchLearnPath(learnerId, token);
+  }
+  return requestJson<LearnPathResponse>(`/learners/${encodeURIComponent(learnerId)}/learnpath`, {
+    token,
+    signal,
+  });
+}
+
+export async function fetchProgress(
+  learnerId: string,
+  token: string,
+  signal?: AbortSignal,
+): Promise<ProgressResponse> {
+  if (isMockModeEnabled()) {
+    return mockApi.fetchProgress(learnerId, token);
+  }
+  return requestJson<ProgressResponse>(`/learners/${encodeURIComponent(learnerId)}/progress`, {
+    token,
+    signal,
+  });
 }
