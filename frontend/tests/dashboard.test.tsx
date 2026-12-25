@@ -36,11 +36,16 @@ function seedStoredLearner() {
 }
 
 function SwitchButton() {
-  const { selectSession } = useSession();
+  const { selectSession, mockMode, toggleMockMode } = useSession();
   return (
-    <button type="button" onClick={() => selectSession("learner-dash-2")}>
-      Switch to Learner 2
-    </button>
+    <div>
+      <button type="button" onClick={() => selectSession("learner-dash-2")}>
+        Switch to Learner 2
+      </button>
+      <button type="button" onClick={() => toggleMockMode(!mockMode)}>
+        Toggle Mode
+      </button>
+    </div>
   );
 }
 
@@ -354,6 +359,89 @@ describe("DashboardView", () => {
 
     await waitFor(() => {
       expect(screen.getByText("All 20 DS Concepts Mastered")).toBeInTheDocument();
+    });
+  });
+
+  it("shows error banner with retry and resets when mockMode toggles", async () => {
+    seedStoredLearner();
+
+    let shouldFail = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            json: async () => ({
+              status: "ok",
+              version: "0.1.0",
+              llm_provider: "none",
+              database: "sqlite",
+            }),
+          };
+        }
+        if (shouldFail) {
+          return {
+            ok: false,
+            status: 500,
+            json: async () => ({ detail: "Backend error" }),
+          };
+        }
+        if (url.includes("/profile")) {
+          return {
+            ok: true,
+            json: async () => ({
+              learner_id: "learner-dash-1",
+              name: "Nilanjan",
+              course_slug: "ds",
+              concepts: {},
+              summary: {
+                observed_count: 1,
+                inferred_count: 19,
+                mastered_count: 0,
+                persistent_gap_count: 0,
+              },
+              co_readiness: [],
+            }),
+          };
+        }
+        if (url.includes("/learnpath")) {
+          return {
+            ok: true,
+            json: async () => ({ status: "active", root_gaps: [], downstream_gaps: [], items: [] }),
+          };
+        }
+        if (url.includes("/graph")) {
+          return {
+            ok: true,
+            json: async () => ({ course_slug: "ds", nodes: MOCK_DS_NODES, edges: MOCK_DS_EDGES }),
+          };
+        }
+        throw new Error(`Unexpected URL ${url}`);
+      }),
+    );
+
+    render(
+      <SessionProvider>
+        <SwitchButton />
+        <DashboardView onStartDiagnostic={vi.fn()} onPracticeConcept={vi.fn()} />
+      </SessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Dashboard unavailable")).toBeInTheDocument();
+    });
+
+    shouldFail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Nilanjan's DS Mastery Dashboard/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Mode" }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Create Learner Profile" })).toBeInTheDocument();
     });
   });
 });

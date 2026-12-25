@@ -52,7 +52,8 @@ function normalizeMockState(entry: Partial<MockLearnerState>): MockLearnerState 
   if (
     typeof entry.learnerId !== "string" ||
     typeof entry.concepts !== "object" ||
-    entry.concepts === null
+    entry.concepts === null ||
+    Array.isArray(entry.concepts)
   ) {
     return null;
   }
@@ -68,11 +69,17 @@ function normalizeMockState(entry: Partial<MockLearnerState>): MockLearnerState 
       ? entry.seenQuestionIds.filter((id): id is string => typeof id === "string")
       : [],
     practiceHistory:
-      typeof entry.practiceHistory === "object" && entry.practiceHistory !== null
+      typeof entry.practiceHistory === "object" &&
+      entry.practiceHistory !== null &&
+      !Array.isArray(entry.practiceHistory)
         ? entry.practiceHistory
         : {},
     streaks:
-      typeof entry.streaks === "object" && entry.streaks !== null ? entry.streaks : {},
+      typeof entry.streaks === "object" &&
+      entry.streaks !== null &&
+      !Array.isArray(entry.streaks)
+        ? entry.streaks
+        : {},
   };
 }
 

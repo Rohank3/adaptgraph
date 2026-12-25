@@ -153,10 +153,6 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
     );
   }
 
-  if (loading) {
-    return <LoadingSkeleton label="Loading learner profile and learning path..." />;
-  }
-
   if (error) {
     return (
       <div className="space-y-4">
@@ -173,6 +169,10 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
         <OnboardingPanel onStartDiagnostic={onStartDiagnostic} />
       </div>
     );
+  }
+
+  if (loading || !profile) {
+    return <LoadingSkeleton label="Loading learner profile and learning path..." />;
   }
 
   const nodeTitle = (conceptId: string): string =>
@@ -218,9 +218,8 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
           </div>
         </div>
 
-        {profile ? (
           <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 lg:grid-cols-4">
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 sm:p-4">
               <dt className="text-xs font-medium uppercase tracking-wide text-slate-600">
                 Observed Concepts
               </dt>
@@ -229,7 +228,7 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
               </dd>
               <dd className="text-xs text-slate-600">Directly tested via answers</dd>
             </div>
-            <div className="rounded-md border border-indigo-200 bg-indigo-50 p-4">
+            <div className="rounded-md border border-indigo-200 bg-indigo-50 p-3 sm:p-4">
               <dt className="text-xs font-medium uppercase tracking-wide text-indigo-800">
                 Inferred Concepts
               </dt>
@@ -238,7 +237,7 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
               </dd>
               <dd className="text-xs text-indigo-800">Estimated from prerequisites</dd>
             </div>
-            <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4">
+            <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 sm:p-4">
               <dt className="text-xs font-medium uppercase tracking-wide text-emerald-800">
                 Mastered (&ge; 80%)
               </dt>
@@ -247,7 +246,7 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
               </dd>
               <dd className="text-xs text-emerald-800">Observed mastery threshold met</dd>
             </div>
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-4">
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 sm:p-4">
               <dt className="text-xs font-medium uppercase tracking-wide text-amber-900">
                 Persistent Gaps
               </dt>
@@ -257,7 +256,6 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
               <dd className="text-xs text-amber-900">Repeated misses in practice</dd>
             </div>
           </dl>
-        ) : null}
       </section>
 
       {showProfiles ? (
@@ -508,7 +506,7 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
                         <button
                           type="button"
                           onClick={() => onPracticeConcept(node.concept_id)}
-                          className="min-h-8 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                          className="min-h-11 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                         >
                           Practice
                         </button>

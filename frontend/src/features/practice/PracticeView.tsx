@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   ApiError,
   fetchCourse,
@@ -38,7 +38,7 @@ interface PracticeError {
   status?: number;
 }
 
-function renderStudyNote(text: string) {
+function renderInlineCode(text: string): ReactNode[] {
   const parts = text.split(/(`[^`]+`)/g);
   return parts.map((part, index) => {
     if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
@@ -53,6 +53,50 @@ function renderStudyNote(text: string) {
     }
     return <span key={index}>{part}</span>;
   });
+}
+
+function renderStudyNote(markdown: string): ReactNode {
+  const lines = markdown
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length === 0) return null;
+
+  const blocks: ReactNode[] = [];
+  let listItems: string[] = [];
+
+  const flushList = (keyPrefix: string) => {
+    if (listItems.length === 0) return;
+    blocks.push(
+      <ul key={keyPrefix} className="list-disc space-y-1 pl-5">
+        {listItems.map((item, idx) => (
+          <li key={idx}>{renderInlineCode(item)}</li>
+        ))}
+      </ul>,
+    );
+    listItems = [];
+  };
+
+  lines.forEach((line, idx) => {
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      listItems.push(line.slice(2).trim());
+      return;
+    }
+    flushList(`list-${idx}`);
+    if (line.startsWith("### ") || line.startsWith("## ") || line.startsWith("# ")) {
+      const headingText = line.replace(/^#{1,3}\s+/, "");
+      blocks.push(
+        <p key={`h-${idx}`} className="font-semibold text-slate-900">
+          {renderInlineCode(headingText)}
+        </p>,
+      );
+      return;
+    }
+    blocks.push(<p key={`p-${idx}`}>{renderInlineCode(line)}</p>);
+  });
+  flushList("list-end");
+
+  return <div className="mt-1 space-y-2 leading-relaxed">{blocks}</div>;
 }
 
 export function PracticeView({
@@ -117,6 +161,7 @@ export function PracticeView({
     setWeakBelow(0.6);
     setProfile(null);
     setLearnpath(null);
+    setMode("practice");
     setPracticeNext(null);
     setAssessResult(null);
     setAnswer("");
@@ -191,12 +236,18 @@ export function PracticeView({
     };
   }, [activeSession, mockMode, contextNonce]);
 
+  const contextReady = nodes.length > 0 && error?.source !== "context";
+
   useEffect(() => {
     questionGenRef.current += 1;
     questionAbortRef.current?.abort();
     questionAbortRef.current = null;
+    submitGenRef.current += 1;
+    submitAbortRef.current?.abort();
+    submitAbortRef.current = null;
+    setSubmitting(false);
 
-    if (!activeSession || !activeConcept) {
+    if (!activeSession || !activeConcept || !contextReady) {
       setPracticeNext(null);
       setLoadingQuestion(false);
       return;
@@ -232,12 +283,16 @@ export function PracticeView({
           return;
         }
         setPracticeNext(null);
-        setError({
-          source: "question",
-          message: err instanceof ApiError ? err.detail : "Could not fetch next question.",
-          code: err instanceof ApiError ? err.code : undefined,
-          status: err instanceof ApiError ? err.status : undefined,
-        });
+        setError((prev) =>
+          prev?.source === "context"
+            ? prev
+            : {
+                source: "question",
+                message: err instanceof ApiError ? err.detail : "Could not fetch next question.",
+                code: err instanceof ApiError ? err.code : undefined,
+                status: err instanceof ApiError ? err.status : undefined,
+              },
+        );
       })
       .finally(() => {
         if (questionGenRef.current === gen && !controller.signal.aborted) {
@@ -249,7 +304,7 @@ export function PracticeView({
       questionGenRef.current += 1;
       controller.abort();
     };
-  }, [activeSession, activeConcept, mode, questionNonce, mockMode]);
+  }, [activeSession, activeConcept, mode, questionNonce, mockMode, contextReady]);
 
   useEffect(() => {
     return () => {
@@ -330,6 +385,7 @@ export function PracticeView({
 
     const gen = ++submitGenRef.current;
     const contextGenAtStart = contextGenRef.current;
+    const questionGenAtStart = questionGenRef.current;
     const runMockMode = mockMode;
     submitAbortRef.current?.abort();
     const controller = new AbortController();
@@ -351,7 +407,11 @@ export function PracticeView({
         controller.signal,
         { mockMode: runMockMode },
       );
-      if (submitGenRef.current !== gen || contextGenRef.current !== contextGenAtStart) {
+      if (
+        submitGenRef.current !== gen ||
+        contextGenRef.current !== contextGenAtStart ||
+        questionGenRef.current !== questionGenAtStart
+      ) {
         return;
       }
       setAssessResult(result);
@@ -364,11 +424,19 @@ export function PracticeView({
           controller.signal,
           { mockMode: runMockMode },
         );
-        if (submitGenRef.current === gen && contextGenRef.current === contextGenAtStart) {
+        if (
+          submitGenRef.current === gen &&
+          contextGenRef.current === contextGenAtStart &&
+          questionGenRef.current === questionGenAtStart
+        ) {
           setProfile(refreshedProfile);
         }
       } catch {
-        if (submitGenRef.current === gen && contextGenRef.current === contextGenAtStart) {
+        if (
+          submitGenRef.current === gen &&
+          contextGenRef.current === contextGenAtStart &&
+          questionGenRef.current === questionGenAtStart
+        ) {
           setProfile((prev) => {
             if (!prev) return prev;
             const prevConcept = prev.concepts[result.concept_id];
@@ -390,7 +458,11 @@ export function PracticeView({
         }
       }
     } catch (err: unknown) {
-      if (submitGenRef.current !== gen || contextGenRef.current !== contextGenAtStart) {
+      if (
+        submitGenRef.current !== gen ||
+        contextGenRef.current !== contextGenAtStart ||
+        questionGenRef.current !== questionGenAtStart
+      ) {
         return;
       }
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -403,7 +475,11 @@ export function PracticeView({
         status: err instanceof ApiError ? err.status : undefined,
       });
     } finally {
-      if (submitGenRef.current === gen && contextGenRef.current === contextGenAtStart) {
+      if (
+        submitGenRef.current === gen &&
+        contextGenRef.current === contextGenAtStart &&
+        questionGenRef.current === questionGenAtStart
+      ) {
         setSubmitting(false);
       }
     }
@@ -413,7 +489,7 @@ export function PracticeView({
 
   return (
     <div className="space-y-5">
-      {nodes.length > 0 ? (
+      {nodes.length > 0 && error?.source !== "context" ? (
         <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="w-full space-y-1 sm:w-auto">
@@ -453,7 +529,7 @@ export function PracticeView({
               <button
                 type="button"
                 onClick={() => loadNextQuestion("reassess")}
-                className={`min-h-10 rounded-md border px-3 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+                className={`min-h-11 rounded-md border px-3 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
                   mode === "reassess"
                     ? "border-indigo-700 bg-indigo-50 text-indigo-900"
                     : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
@@ -473,7 +549,7 @@ export function PracticeView({
                   aria-expanded={showStudyNote}
                   aria-controls={studyNotePanelId}
                   onClick={() => setShowStudyNote((prev) => !prev)}
-                  className="min-h-8 rounded border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  className="min-h-11 rounded border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                   {showStudyNote ? "Hide Study Note" : "Show Study Note"}
                 </button>
@@ -488,11 +564,14 @@ export function PracticeView({
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                     Study Note
                   </p>
-                  <p className="mt-1 leading-relaxed">
-                    {currentNode.study_note_md
-                      ? renderStudyNote(currentNode.study_note_md)
-                      : "Focus on core invariants, base cases, and time/space bounds before attempting harder items."}
-                  </p>
+                  {currentNode.study_note_md ? (
+                    renderStudyNote(currentNode.study_note_md)
+                  ) : (
+                    <p className="mt-1 leading-relaxed">
+                      Focus on core invariants, base cases, and time/space bounds before attempting
+                      harder items.
+                    </p>
+                  )}
                 </div>
               ) : null}
             </div>
@@ -500,7 +579,7 @@ export function PracticeView({
         </section>
       ) : null}
 
-      {isPersistentGap ? (
+      {isPersistentGap && error?.source !== "context" ? (
         <div
           role="status"
           className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
@@ -521,7 +600,7 @@ export function PracticeView({
                   key={prereq}
                   type="button"
                   onClick={() => handleConceptChange(prereq)}
-                  className="rounded border border-amber-400 bg-white px-2.5 py-1 text-xs font-semibold text-amber-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900"
+                  className="min-h-10 rounded border border-amber-400 bg-white px-2.5 py-1 text-xs font-semibold text-amber-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900"
                 >
                   Practice {nodeTitle(prereq)}
                 </button>
@@ -549,7 +628,7 @@ export function PracticeView({
             <button
               type="button"
               onClick={onGoOnboarding}
-              className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              className="min-h-11 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             >
               Switch or Create Profile
             </button>
@@ -559,7 +638,7 @@ export function PracticeView({
 
       {loadingQuestion ? (
         <LoadingSkeleton label="Loading next adaptive question..." />
-      ) : practiceNext ? (
+      ) : error?.source !== "context" && practiceNext ? (
         <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -601,7 +680,7 @@ export function PracticeView({
                 <button
                   type="button"
                   onClick={onGoDashboard}
-                  className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  className="min-h-11 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                   Back to Dashboard
                 </button>
@@ -649,7 +728,7 @@ export function PracticeView({
                           key={prereq}
                           type="button"
                           onClick={() => handleConceptChange(prereq)}
-                          className="rounded border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900"
+                          className="min-h-10 rounded border border-amber-300 bg-amber-50 px-2.5 py-1 font-semibold hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900"
                         >
                           Switch to {nodeTitle(prereq)}
                         </button>
@@ -663,14 +742,14 @@ export function PracticeView({
                 <button
                   type="button"
                   onClick={() => loadNextQuestion("practice")}
-                  className="min-h-10 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  className="min-h-11 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                   Next Practice Question
                 </button>
                 <button
                   type="button"
                   onClick={() => loadNextQuestion("reassess")}
-                  className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  className="min-h-11 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                   Reassess Concept
                 </button>
@@ -678,7 +757,7 @@ export function PracticeView({
                   <button
                     type="button"
                     onClick={() => handleConceptChange(learnpath.items[0].concept_id)}
-                    className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                    className="min-h-11 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                   >
                     Switch to Top Recommendation: {nodeTitle(learnpath.items[0].concept_id)}
                   </button>

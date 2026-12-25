@@ -25,10 +25,11 @@ function navFromPathname(pathname: string): { nav: NavId; practiceSlug?: string 
 }
 
 function AppContent() {
-  const { activeSession } = useSession();
+  const { activeSession, mockMode } = useSession();
   const [route, setRoute] = useState<{ nav: NavId; practiceSlug?: string }>(() =>
     navFromPathname(typeof window !== "undefined" ? window.location.pathname : "/"),
   );
+  const viewKey = `${mockMode ? "mock" : "live"}:${activeSession?.learner_id ?? "anonymous"}`;
 
   const navigate = useCallback((nav: NavId, practiceSlug?: string) => {
     const item = NAV_ITEMS.find((entry) => entry.id === nav) ?? NAV_ITEMS[0];
@@ -61,7 +62,7 @@ function AppContent() {
     <Layout activeNav={route.nav} onNavigate={(id) => navigate(id)}>
       {route.nav === "dashboard" ? (
         <DashboardView
-          key={activeSession?.learner_id ?? "anonymous"}
+          key={viewKey}
           onStartDiagnostic={() => navigate("diagnostic")}
           onPracticeConcept={(slug) => navigate("practice", slug)}
         />
@@ -77,6 +78,7 @@ function AppContent() {
 
       {route.nav === "practice" ? (
         <PracticeView
+          key={viewKey}
           conceptSlug={route.practiceSlug}
           onSelectConcept={(slug) => navigate("practice", slug)}
           onGoOnboarding={() => navigate("dashboard")}
