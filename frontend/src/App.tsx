@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
 import { SessionProvider } from "./api/session";
 import { useSession } from "./api/sessionContext";
-import type { DiagnosticSubmitResponse } from "./api/types";
 import { Layout, NAV_ITEMS, type NavId } from "./components/Layout";
 import { DiagnosticView } from "./features/diagnostic/DiagnosticView";
-import { OnboardingPanel } from "./features/onboarding/OnboardingPanel";
+import { PracticeView } from "./features/practice/PracticeView";
+import { DashboardView } from "./features/profile/DashboardView";
 
 function navFromPathname(pathname: string): { nav: NavId; practiceSlug?: string } {
-  if (pathname.startsWith("/diagnostic")) return { nav: "diagnostic" };
-  if (pathname.startsWith("/practice")) {
-    const slug = pathname.slice("/practice".length).replace(/^\/+/, "");
-    return { nav: "practice", practiceSlug: slug || undefined };
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  if (clean === "/diagnostic" || clean.startsWith("/diagnostic/")) return { nav: "diagnostic" };
+  if (clean === "/practice" || clean.startsWith("/practice/")) {
+    const rawSlug = clean.slice("/practice".length).replace(/^\/+/, "");
+    if (!rawSlug) return { nav: "practice" };
+    try {
+      return { nav: "practice", practiceSlug: decodeURIComponent(rawSlug) };
+    } catch {
+      return { nav: "practice", practiceSlug: rawSlug };
+    }
   }
-  if (pathname.startsWith("/map")) return { nav: "map" };
-  if (pathname.startsWith("/progress")) return { nav: "progress" };
-  if (pathname.startsWith("/sandbox")) return { nav: "sandbox" };
+  if (clean === "/map" || clean.startsWith("/map/")) return { nav: "map" };
+  if (clean === "/progress" || clean.startsWith("/progress/")) return { nav: "progress" };
+  if (clean === "/sandbox" || clean.startsWith("/sandbox/")) return { nav: "sandbox" };
   return { nav: "dashboard" };
-}
-
-interface ScopedDiagnosticSummary {
-  learnerId: string;
-  backendMode: "live" | "mock";
-  result: DiagnosticSubmitResponse;
 }
 
 function AppContent() {
@@ -29,23 +29,7 @@ function AppContent() {
   const [route, setRoute] = useState<{ nav: NavId; practiceSlug?: string }>(() =>
     navFromPathname(typeof window !== "undefined" ? window.location.pathname : "/"),
   );
-  const [lastDiagnostic, setLastDiagnostic] = useState<ScopedDiagnosticSummary | null>(null);
-
-  const currentBackendMode: "live" | "mock" = mockMode ? "mock" : "live";
-
-  const scopedDiagnostic =
-    activeSession &&
-    lastDiagnostic &&
-    lastDiagnostic.learnerId === activeSession.learner_id &&
-    lastDiagnostic.backendMode === currentBackendMode
-      ? lastDiagnostic.result
-      : null;
-
-  useEffect(() => {
-    if (!activeSession) {
-      setLastDiagnostic(null);
-    }
-  }, [activeSession]);
+  const viewKey = `${mockMode ? "mock" : "live"}:${activeSession?.learner_id ?? "anonymous"}`;
 
   const navigate = useCallback((nav: NavId, practiceSlug?: string) => {
     const item = NAV_ITEMS.find((entry) => entry.id === nav) ?? NAV_ITEMS[0];
@@ -77,81 +61,29 @@ function AppContent() {
   return (
     <Layout activeNav={route.nav} onNavigate={(id) => navigate(id)}>
       {route.nav === "dashboard" ? (
-        <div className="space-y-6">
-          {activeSession ? (
-            <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
-                    Welcome, {activeSession.name}
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Course: <span className="font-mono font-medium">{activeSession.course_slug}</span>
-                    {scopedDiagnostic
-                      ? ` · Observed: ${scopedDiagnostic.profile.summary.observed_count}, Inferred: ${scopedDiagnostic.profile.summary.inferred_count}`
-                      : " · Ready for Quick or Full Diagnostic."}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => navigate("diagnostic")}
-                    className="min-h-10 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-                  >
-                    {scopedDiagnostic ? "Retake Diagnostic" : "Start Diagnostic"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate("practice", scopedDiagnostic?.learnpath.items[0]?.concept_id)
-                    }
-                    className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-                  >
-                    Go to Practice
-                  </button>
-                </div>
-              </div>
-            </section>
-          ) : null}
-
-          <OnboardingPanel onStartDiagnostic={() => navigate("diagnostic")} />
-        </div>
+        <DashboardView
+          key={viewKey}
+          onStartDiagnostic={() => navigate("diagnostic")}
+          onPracticeConcept={(slug) => navigate("practice", slug)}
+        />
       ) : null}
 
       {route.nav === "diagnostic" ? (
         <DiagnosticView
           onGoOnboarding={() => navigate("dashboard")}
-          onCompleteToDashboard={(result) => {
-            if (activeSession) {
-              setLastDiagnostic({
-                learnerId: activeSession.learner_id,
-                backendMode: currentBackendMode,
-                result,
-              });
-            }
-            navigate("dashboard");
-          }}
+          onCompleteToDashboard={() => navigate("dashboard")}
           onPracticeConcept={(slug) => navigate("practice", slug)}
         />
       ) : null}
 
       {route.nav === "practice" ? (
-        <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="text-xl font-semibold text-slate-900">
-            Practice Workspace{route.practiceSlug ? `: ${route.practiceSlug}` : ""}
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Adaptive practice workspace (Issue #7, lane M4) will connect to{" "}
-            <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">
-              GET /learners/&#123;id&#125;/practice/next
-            </code>{" "}
-            and{" "}
-            <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">
-              POST /learners/&#123;id&#125;/assess/answer
-            </code>
-            .
-          </p>
-        </section>
+        <PracticeView
+          key={viewKey}
+          conceptSlug={route.practiceSlug}
+          onSelectConcept={(slug) => navigate("practice", slug)}
+          onGoOnboarding={() => navigate("dashboard")}
+          onGoDashboard={() => navigate("dashboard")}
+        />
       ) : null}
 
       {route.nav === "map" || route.nav === "progress" || route.nav === "sandbox" ? (

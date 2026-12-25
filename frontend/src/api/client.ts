@@ -1,6 +1,5 @@
 import { mockApi } from "./mockClient";
 import type {
-  ApiErrorPayload,
   AssessAnswerRequest,
   AssessAnswerResponse,
   CourseGraphResponse,
@@ -110,9 +109,31 @@ async function requestJson<T>(
     let detail = `Request failed with status ${response.status}`;
     let code: string | undefined;
     try {
-      const payload = (await response.json()) as Partial<ApiErrorPayload>;
+      const payload = (await response.json()) as {
+        detail?: unknown;
+        code?: unknown;
+      };
       if (typeof payload.detail === "string" && payload.detail.trim().length > 0) {
         detail = payload.detail;
+      } else if (Array.isArray(payload.detail) && payload.detail.length > 0) {
+        const messages = payload.detail
+          .map((item: unknown) => {
+            if (typeof item === "string") return item;
+            if (typeof item === "object" && item !== null) {
+              const entry = item as { loc?: unknown; msg?: unknown };
+              const msg = typeof entry.msg === "string" ? entry.msg : "";
+              const loc = Array.isArray(entry.loc)
+                ? entry.loc.filter((part) => typeof part === "string" || typeof part === "number").join(".")
+                : "";
+              if (loc && msg) return `${loc}: ${msg}`;
+              if (msg) return msg;
+            }
+            return "";
+          })
+          .filter((text) => text.length > 0);
+        if (messages.length > 0) {
+          detail = messages.join("; ");
+        }
       }
       if (typeof payload.code === "string") {
         code = payload.code;

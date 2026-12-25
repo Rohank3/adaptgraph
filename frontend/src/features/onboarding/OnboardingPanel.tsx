@@ -189,6 +189,7 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
               name="name"
               type="text"
               required
+              maxLength={120}
               autoComplete="name"
               value={name}
               onChange={(e) => {
@@ -223,6 +224,7 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
               name="email"
               type="email"
               required
+              maxLength={255}
               autoComplete="email"
               autoCorrect="off"
               autoCapitalize="none"

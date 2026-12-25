@@ -58,7 +58,7 @@ export interface ConceptNode {
   description: string;
   tier: number;
   co_ids: string[];
-  study_note_md?: string;
+  study_note_md?: string | null;
 }
 
 export interface ConceptEdge {
@@ -143,7 +143,7 @@ export interface Question {
   prompt: string;
   code_snippet?: string | null;
   code_language?: CodeLanguage | null;
-  options?: QuestionOption[];
+  options?: QuestionOption[] | null;
   co_ids: string[];
   tags?: string[];
 }
