@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.engine_port import get_engine_port
+from app.api.engine_port import M3EngineAdapter, get_engine_port
 from app.api.router import api_router
 from app.api.sandbox import MAX_UPLOAD_BYTES, _read_bounded_body
 from app.api.services import get_llm_service
@@ -555,3 +555,330 @@ def test_diagnostic_repeat_detection_and_consecutive_correct_protection(
     assert p2.status_code == 200
     assert p3.status_code == 200
     assert p3.json()["target_difficulty"] == "hard"
+
+
+def test_m3_persistent_gap_auto_clears_on_three_consecutive_correct_practice(
+    seeded_session: Session,
+) -> None:
+    """Verify M3EngineAdapter auto-clears is_persistent_gap on 3rd non-repeat correct answer."""
+    app = FastAPI()
+    app.include_router(api_router)
+    app.dependency_overrides[get_db] = lambda: seeded_session
+
+    with TestClient(app) as client:
+        learner_id, headers = _create_learner(client)
+        concept = seeded_session.scalar(
+            select(Concept).where(Concept.slug == "prog_basics")
+        )
+        assert concept is not None
+
+        # Set mastered_at=0.90 so BKT after 3 correct answers stays below mastered_at,
+        # isolating streak-based auto-clear (consecutive_correct >= 3).
+        course = seeded_session.scalar(select(Course).where(Course.slug == "ds"))
+        assert course is not None
+        cfg = dict(course.config_json)
+        cfg["thresholds"] = {"weak_below": 0.60, "mastered_at": 0.90}
+        course.config_json = cfg
+        seeded_session.commit()
+
+        # Trigger a real persistent gap via 2 wrong practice attempts on prog_basics_04
+        w1 = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_04", "answer": "wrong", "mode": "practice"},
+        )
+        w2 = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_04", "answer": "wrong", "mode": "practice"},
+        )
+        assert w1.status_code == 200 and w2.status_code == 200
+        assert w2.json()["is_persistent_gap"] is True
+        assert w2.json()["target_difficulty"] == "easy"
+
+        ms_init = seeded_session.scalar(
+            select(MasteryState).where(
+                MasteryState.learner_id == learner_id,
+                MasteryState.concept_id == concept.id,
+            )
+        )
+        assert ms_init is not None
+        ms_init.mastery_score = 0.01
+        seeded_session.commit()
+
+        r1 = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_01", "answer": "a", "mode": "practice"},
+        )
+        r2 = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_02", "answer": "5", "mode": "practice"},
+        )
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        assert r2.json()["is_persistent_gap"] is True
+        assert r2.json()["target_difficulty"] == "easy"
+
+        r3 = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_03", "answer": "a", "mode": "practice"},
+        )
+        assert r3.status_code == 200
+        body3 = r3.json()
+        assert body3["target_difficulty"] == "medium"
+        assert body3["is_persistent_gap"] is False
+        assert body3["bkt_after"] < 0.90
+
+        ms = seeded_session.scalar(
+            select(MasteryState).where(
+                MasteryState.learner_id == learner_id,
+                MasteryState.concept_id == concept.id,
+            )
+        )
+        assert ms is not None
+        assert ms.target_difficulty == "medium"
+        assert ms.is_persistent_gap is False
+        # M3 next_difficulty_state resets consecutive_correct to 0 on promotion
+        assert ms.consecutive_correct == 0
+
+
+def test_m3_raw_consec_correct_edge_cases(seeded_session: Session) -> None:
+    """Verify repeat answers, wrong answers, and unrelated concepts do not inflate raw streak."""
+    app = FastAPI()
+    app.include_router(api_router)
+    app.dependency_overrides[get_db] = lambda: seeded_session
+
+    with TestClient(app) as client:
+        learner_id, headers = _create_learner(client)
+        concept = seeded_session.scalar(
+            select(Concept).where(Concept.slug == "prog_basics")
+        )
+        assert concept is not None
+
+        # Set mastered_at=0.95 on course to isolate streak-based auto-clear from BKT threshold
+        course = seeded_session.scalar(select(Course).where(Course.slug == "ds"))
+        assert course is not None
+        cfg = dict(course.config_json)
+        cfg["thresholds"] = {"weak_below": 0.60, "mastered_at": 0.95}
+        course.config_json = cfg
+
+        seeded_session.add_all(
+            [
+                Attempt(
+                    learner_id=learner_id,
+                    question_id="prog_basics_03",
+                    concept_id=concept.id,
+                    mode="practice",
+                    submitted_answer_json={"answer": "b", "skipped": False, "is_repeat": False},
+                    is_correct=False,
+                    skipped=False,
+                    is_repeat=False,
+                    difficulty="medium",
+                    bkt_before=0.30,
+                    bkt_after=0.15,
+                ),
+                Attempt(
+                    learner_id=learner_id,
+                    question_id="prog_basics_03",
+                    concept_id=concept.id,
+                    mode="practice",
+                    submitted_answer_json={"answer": "b", "skipped": False, "is_repeat": True},
+                    is_correct=False,
+                    skipped=False,
+                    is_repeat=True,
+                    difficulty="medium",
+                    bkt_before=0.15,
+                    bkt_after=0.05,
+                ),
+                MasteryState(
+                    learner_id=learner_id,
+                    concept_id=concept.id,
+                    mastery_score=0.01,
+                    status="observed",
+                    target_difficulty="easy",
+                    consecutive_correct=0,
+                    consecutive_wrong=2,
+                    is_persistent_gap=True,
+                    recent_misses_last_5=2,
+                    attempt_count=2,
+                ),
+            ]
+        )
+        seeded_session.commit()
+
+        # Unrelated concept correct answer must not affect prog_basics streak
+        other = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "loops_iteration_01", "answer": "a", "mode": "practice"},
+        )
+        assert other.status_code == 200
+
+        # 2 non-repeat correct answers on prog_basics
+        assert (
+            client.post(
+                f"/api/v1/learners/{learner_id}/assess/answer",
+                headers=headers,
+                json={"question_id": "prog_basics_01", "answer": "a", "mode": "practice"},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                f"/api/v1/learners/{learner_id}/assess/answer",
+                headers=headers,
+                json={"question_id": "prog_basics_02", "answer": "5", "mode": "practice"},
+            ).status_code
+            == 200
+        )
+
+        # Repeated correct answer on prog_basics_01 must NOT reach streak 3
+        rep = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_01", "answer": "a", "mode": "practice"},
+        )
+        assert rep.status_code == 200
+        assert rep.json()["is_persistent_gap"] is True
+        assert rep.json()["target_difficulty"] == "easy"
+
+        # Two incorrect answers reset raw streak and keep >= 2 misses in the last-5 window
+        wrong1 = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_03", "answer": "b", "mode": "practice"},
+        )
+        wrong2 = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_03", "answer": "b", "mode": "practice"},
+        )
+        assert wrong1.status_code == 200 and wrong2.status_code == 200
+        assert wrong2.json()["is_persistent_gap"] is True
+
+        # 1 more non-repeat correct answer is only streak=1, so gap remains True
+        after_reset = client.post(
+            f"/api/v1/learners/{learner_id}/assess/answer",
+            headers=headers,
+            json={"question_id": "prog_basics_04", "answer": "const", "mode": "practice"},
+        )
+        assert after_reset.status_code == 200
+        assert after_reset.json()["is_persistent_gap"] is True
+
+
+def test_compute_learnpath_passes_recent_attempts_to_m3_and_stays_read_only(
+    seeded_session: Session,
+) -> None:
+    """Verify recent_attempts accuracy window, skip/learner isolation, and GET read-only."""
+    captured_recent: list[dict[str, tuple[int, int]] | None] = []
+
+    class _SpyM3Adapter(M3EngineAdapter):
+        def rank_learning_path(
+            self,
+            nodes: dict[str, object],
+            states: dict[str, object],
+            *,
+            weak_below: float = 0.60,
+            mastered_at: float = 0.80,
+            limit: int = 5,
+            recent_attempts: dict[str, tuple[int, int]] | None = None,
+        ) -> list[object]:
+            captured_recent.append(recent_attempts)
+            return super().rank_learning_path(
+                nodes,
+                states,
+                weak_below=weak_below,
+                mastered_at=mastered_at,
+                limit=limit,
+                recent_attempts=recent_attempts,
+            )
+
+    app = FastAPI()
+    app.include_router(api_router)
+    app.dependency_overrides[get_db] = lambda: seeded_session
+    app.dependency_overrides[get_engine_port] = lambda: _SpyM3Adapter()
+
+    with TestClient(app) as client:
+        learner_id, headers = _create_learner(client)
+        other_id, other_headers = _create_learner(client)
+
+        # Other learner's attempts must never leak into learner_id's recent_attempts
+        assert (
+            client.post(
+                f"/api/v1/learners/{other_id}/assess/answer",
+                headers=other_headers,
+                json={"question_id": "prog_basics_01", "answer": "a", "mode": "practice"},
+            ).status_code
+            == 200
+        )
+
+        # Learner attempts on prog_basics:
+        # 3 wrong, 1 repeat correct, 1 skipped (excluded from denominator)
+        prog_concept = seeded_session.scalar(
+            select(Concept).where(Concept.slug == "prog_basics")
+        )
+        assert prog_concept is not None
+        seeded_session.add(
+            Attempt(
+                learner_id=learner_id,
+                question_id="prog_basics_01",
+                concept_id=prog_concept.id,
+                mode="diagnostic_quick",
+                submitted_answer_json={"answer": None, "skipped": True, "is_repeat": False},
+                is_correct=False,
+                skipped=True,
+                is_repeat=False,
+                difficulty="easy",
+                bkt_before=0.30,
+                bkt_after=0.10,
+            )
+        )
+        seeded_session.commit()
+
+        for qid, ans in (
+            ("prog_basics_01", "b"),  # wrong (repeat of skipped question)
+            ("prog_basics_02", "99"),  # wrong
+            ("prog_basics_03", "b"),  # wrong
+            ("prog_basics_03", "a"),  # repeat correct (included in accuracy per M3 replay)
+        ):
+            res = client.post(
+                f"/api/v1/learners/{learner_id}/assess/answer",
+                headers=headers,
+                json={"question_id": qid, "answer": ans, "mode": "practice"},
+            )
+            assert res.status_code == 200
+
+        rec_before = seeded_session.scalar(
+            select(func.count(Recommendation.id)).where(
+                Recommendation.learner_id == learner_id
+            )
+        )
+        captured_recent.clear()
+
+        lp1 = client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+        lp2 = client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+        assert lp1.status_code == 200
+        assert lp2.status_code == 200
+        assert lp1.json() == lp2.json()
+
+        # GET learnpath must remain strictly read-only
+        rec_after = seeded_session.scalar(
+            select(func.count(Recommendation.id)).where(
+                Recommendation.learner_id == learner_id
+            )
+        )
+        assert rec_after == rec_before
+
+        # Spy captured exact (correct=1, total=4) excluding skipped and other learner
+        assert len(captured_recent) == 2
+        assert captured_recent[0] is not None
+        assert captured_recent[0]["prog_basics"] == (1, 4)
+        assert "loops_iteration" not in captured_recent[0]
+
+        # Real M3 rationale cites 1/4 recent accuracy on prog_basics
+        prog_items = [i for i in lp1.json()["items"] if i["concept_id"] == "prog_basics"]
+        assert len(prog_items) == 1
+        assert "1/4" in prog_items[0]["rationale_text"]
