@@ -30,8 +30,8 @@ TechFiesta'27 requires open-source components to be credited in documentation an
 | TypeScript | Apache-2.0 | Static typing across UI and API client |
 | Tailwind CSS | MIT | Utility CSS styling |
 | React Router | MIT | Client-side navigation (added by M4) |
-| Recharts | MIT | Mastery and CO attainment charts (added by M5) |
-| `@xyflow/react` | MIT | Interactive 20-node DS prerequisite DAG (added by M5) |
+| Recharts | MIT | Mastery and CO attainment charts (`^3.11.3`) |
+| `@xyflow/react` | MIT | Interactive 20-node DS prerequisite DAG (`^13.1.0`) |
 | ESLint / typescript-eslint | MIT | Frontend linting |
 | Vitest / Testing Library | MIT | Frontend unit and component tests |
 | Playwright | Apache-2.0 | End-to-end smoke tests (added by M6) |
