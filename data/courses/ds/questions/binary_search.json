@@ -1,0 +1,154 @@
+{
+  "concept_id": "binary_search",
+  "questions": [
+    {
+      "id": "binary_search_01",
+      "concept_id": "binary_search",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "What must be true of the array for ordinary ascending binary search?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It must be sorted in nondecreasing order"
+        },
+        {
+          "id": "b",
+          "text": "Its length must be a power of two"
+        },
+        {
+          "id": "c",
+          "text": "Every element must be distinct"
+        },
+        {
+          "id": "d",
+          "text": "It must contain the target"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "Nondecreasing order makes it valid to discard half the interval.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "binary_search_02",
+      "concept_id": "binary_search",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "For the half-open search interval [lo, hi), at what value of hi is the interval empty?",
+      "accepted_answers": [
+        "lo"
+      ],
+      "solution_explanation": "There are hi - lo candidate positions, so the range is empty when the bounds meet.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "binary_search_03",
+      "concept_id": "binary_search",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int a[] = {1, 4, 4, 4, 9};\n    int lo = 0, hi = 5;\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] < 4) lo = mid + 1;\n        else hi = mid;\n    }\n    std::cout << lo;\n}",
+      "expected_answer": "1",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The upper bound moves left on equality, so the returned index is the first 4.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "binary_search_04",
+      "concept_id": "binary_search",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "What is the tight worst-case time of iterative binary search over n sorted elements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(1)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(n log n)"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "Each comparison reduces the remaining candidate interval by roughly half.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "binary_search_05",
+      "concept_id": "binary_search",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "Given 0 <= lo < hi <= INT_MAX, which C++ int midpoint expression computes floor((lo+hi)/2) without risking signed overflow?",
+      "options": [
+        {
+          "id": "a",
+          "text": "(lo + hi) / 2"
+        },
+        {
+          "id": "b",
+          "text": "hi - (hi - lo) / 2"
+        },
+        {
+          "id": "c",
+          "text": "lo + hi / 2"
+        },
+        {
+          "id": "d",
+          "text": "lo + (hi - lo) / 2"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "hi - lo is nonnegative and bounded. Adding half that distance to lo keeps the result at most hi.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "binary_search_06",
+      "concept_id": "binary_search",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "For a sorted array with duplicates, lower_bound(x) and upper_bound(x) return zero-based boundary indices, possibly n. Which expression counts occurrences of x?",
+      "options": [
+        {
+          "id": "a",
+          "text": "lower_bound(x) - upper_bound(x)"
+        },
+        {
+          "id": "b",
+          "text": "upper_bound(x) - lower_bound(x)"
+        },
+        {
+          "id": "c",
+          "text": "n - lower_bound(x)"
+        },
+        {
+          "id": "d",
+          "text": "upper_bound(x) + lower_bound(x)"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "Equal elements occupy the interval from the first element >= x to just before the first element > x.",
+      "co_ids": [
+        "CO2"
+      ]
+    }
+  ]
+}

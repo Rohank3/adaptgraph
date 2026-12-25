@@ -60,90 +60,103 @@
     "title": "Linked Lists",
     "description": "Singly, doubly, and circular node structures, pointer rewiring, insertion, deletion, and reversal.",
     "tier": 2,
-    "co_ids": ["CO2", "CO3"]
+    "co_ids": ["CO2", "CO3"],
+    "study_note_md": "A singly linked node stores a pointer to its successor. Preserve links before overwriting them. Given a predecessor, its successor can be removed in constant time."
   },
   {
     "concept_id": "binary_search",
     "title": "Binary Search",
     "description": "Divide-and-conquer search on sorted arrays, midpoint overflow safety, and boundary invariants.",
     "tier": 3,
-    "co_ids": ["CO2"]
+    "co_ids": ["CO2"],
+    "study_note_md": "Maintain a candidate interval in a sorted array. For a half-open interval `[lo, hi)`, update a bound on every comparison. To find the first key at least `x`, move `hi` to `mid` when `a[mid] >= x`."
   },
   {
     "concept_id": "sorting_basics",
     "title": "Basic Sorting",
     "description": "Bubble, selection, and insertion sort mechanics, stability, swap counts, and adaptive behavior.",
     "tier": 3,
-    "co_ids": ["CO3"]
+    "co_ids": ["CO3"],
+    "study_note_md": "Insertion sort extends a sorted prefix. Selection sort selects one minimum per pass. Bubble sort moves large values right through adjacent swaps. A stable sort preserves the order of equal keys."
   },
   {
     "concept_id": "stacks_queues",
     "title": "Stacks and Queues",
     "description": "LIFO and FIFO ADTs, array/linked implementations, circular queues, and expression parsing.",
     "tier": 3,
-    "co_ids": ["CO3"]
+    "co_ids": ["CO3"],
+    "study_note_md": "A stack removes the most recently added item. A queue removes the earliest remaining item. In a circular queue, use modulo capacity for wraparound and track size to distinguish empty from full."
   },
   {
     "concept_id": "hashing",
     "title": "Hashing and Hash Tables",
     "description": "Hash functions, load factor, collision resolution via chaining and open addressing, and lookup bounds.",
     "tier": 3,
-    "co_ids": ["CO4"]
+    "co_ids": ["CO4"],
+    "study_note_md": "A hash table maps keys to buckets. Separate chaining stores colliding keys together. Linear probing walks subsequent slots, and deletion in that scheme may need a tombstone to preserve searches."
   },
   {
     "concept_id": "sorting_advanced",
     "title": "Divide-and-Conquer Sorting",
     "description": "Merge sort and quicksort partitioning, recursion trees, pivot sensitivity, and space tradeoffs.",
     "tier": 4,
-    "co_ids": ["CO3"]
+    "co_ids": ["CO3"],
+    "study_note_md": "Merge sort splits and merges sorted halves, typically using an auxiliary array. Quicksort partitions around a pivot. Repeated unbalanced partitions yield quadratic time. Choose the left item on a merge tie to preserve stability."
   },
   {
     "concept_id": "trees_binary",
     "title": "Binary Trees and Traversals",
     "description": "Rooted tree terminology, height and node counts, and preorder, inorder, postorder, and level-order traversals.",
     "tier": 4,
-    "co_ids": ["CO4"]
+    "co_ids": ["CO4"],
+    "study_note_md": "A binary tree has at most two children per node. Preorder visits the root first, inorder visits it between the subtrees, and postorder visits it last. Level-order traversal uses a queue."
   },
   {
     "concept_id": "bst",
     "title": "Binary Search Trees",
     "description": "Ordering invariant, search, insert, delete cases, inorder sorted output, and skewed degeneration.",
     "tier": 5,
-    "co_ids": ["CO4", "CO5"]
+    "co_ids": ["CO4", "CO5"],
+    "study_note_md": "A BST without duplicate keys stores smaller keys in the left subtree and larger keys in the right subtree. Inorder traversal yields sorted keys. A two-child deletion can replace the key with its inorder successor."
   },
   {
     "concept_id": "heaps_priority_queues",
     "title": "Heaps and Priority Queues",
     "description": "Complete binary heap array indexing, sift-up/sift-down, build-heap complexity, and heap sort.",
     "tier": 5,
-    "co_ids": ["CO5"]
+    "co_ids": ["CO5"],
+    "study_note_md": "A binary heap is a complete tree stored in an array. At zero-based index `i`, children are `2*i+1` and `2*i+2` when present. Restore order with sift-up after insertion or sift-down after root removal."
   },
   {
     "concept_id": "tries",
     "title": "Tries (Prefix Trees)",
     "description": "Character-indexed prefix nodes, insert/search/prefix queries, end-of-word markers, and memory cost.",
     "tier": 5,
-    "co_ids": ["CO5"]
+    "co_ids": ["CO5"],
+    "study_note_md": "A trie follows one edge per character. Mark nodes at the ends of stored words so prefix search and exact lookup can give different answers. Prune a deleted suffix only when no other word needs it."
   },
   {
     "concept_id": "graphs_representations",
     "title": "Graph Representations",
     "description": "Directed/undirected and weighted graphs stored as adjacency matrices, adjacency lists, and edge lists.",
     "tier": 5,
-    "co_ids": ["CO6"]
+    "co_ids": ["CO6"],
+    "study_note_md": "An adjacency list stores outgoing neighbors. An adjacency matrix gives constant-time edge lookup but uses quadratic storage. An undirected edge appears in both endpoint lists."
   },
   {
     "concept_id": "avl_balanced_trees",
     "title": "AVL and Balanced Trees",
     "description": "Balance factor invariant, LL/RR/LR/RL rotations, height bounds, and guaranteed O(log n) operations.",
     "tier": 6,
-    "co_ids": ["CO5"]
+    "co_ids": ["CO5"],
+    "study_note_md": "An AVL tree keeps each node’s left and right subtree heights within one. With balance factor `left height - right height`, a left-left violation uses a right rotation. Opposite-side insertion patterns require two rotations."
   },
   {
     "concept_id": "graph_traversals_bfs_dfs",
     "title": "Graph Traversals (BFS and DFS)",
     "description": "Queue-driven BFS, stack/recursive DFS, visited tracking, cycle detection, and connected components.",
     "tier": 6,
-    "co_ids": ["CO6"]
+    "co_ids": ["CO6"],
+    "study_note_md": "BFS uses a queue and discovers shortest paths by edge count in unweighted graphs. DFS uses recursion or an explicit stack. Mark a BFS vertex when enqueued to avoid duplicate queue entries."
   }
 ]

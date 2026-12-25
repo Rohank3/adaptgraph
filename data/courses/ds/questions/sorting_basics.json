@@ -1,0 +1,170 @@
+{
+  "concept_id": "sorting_basics",
+  "questions": [
+    {
+      "id": "sorting_basics_01",
+      "concept_id": "sorting_basics",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which sort builds a sorted prefix by inserting the next element into its position among already sorted elements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Insertion sort"
+        },
+        {
+          "id": "b",
+          "text": "Selection sort"
+        },
+        {
+          "id": "c",
+          "text": "Bubble sort"
+        },
+        {
+          "id": "d",
+          "text": "Heap sort"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "Insertion sort shifts larger prefix elements to make room for the next key.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_basics_02",
+      "concept_id": "sorting_basics",
+      "difficulty": "easy",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <utility>\nint main() {\n    int a[] = {4, 1, 3, 2};\n    for (int i = 0; i < 3; ++i)\n        if (a[i] > a[i + 1]) std::swap(a[i], a[i + 1]);\n    for (int v : a) std::cout << v;\n}",
+      "expected_answer": "1324",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The first left-to-right bubble pass moves 4 to the end and leaves 1, 3, 2 before it.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_basics_03",
+      "concept_id": "sorting_basics",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "Selection sort swaps the first occurrence of the smallest suffix element into place on each pass. On [(2,A), (2,B), (1,C)], which equal-key order results?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A then B"
+        },
+        {
+          "id": "b",
+          "text": "A and B disappear"
+        },
+        {
+          "id": "c",
+          "text": "B then A"
+        },
+        {
+          "id": "d",
+          "text": "Depends on which 2 is selected first"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "Swapping (1,C) with (2,A) moves A behind B. The next suffix scan keeps its first minimum.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_basics_04",
+      "concept_id": "sorting_basics",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "With the usual shift-while-greater loop, what is insertion sort\u2019s tight best-case time on an already sorted n-element array?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n^2)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(1)"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "Each of the n - 1 insertion steps checks the previous key and performs no shifts.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_basics_05",
+      "concept_id": "sorting_basics",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "How many shifts of existing elements does insertion sort perform on [3, 1, 4, 2], excluding writes that insert the saved key?",
+      "options": [
+        {
+          "id": "a",
+          "text": "2"
+        },
+        {
+          "id": "b",
+          "text": "4"
+        },
+        {
+          "id": "c",
+          "text": "6"
+        },
+        {
+          "id": "d",
+          "text": "3"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The inversions are (3,1), (3,2), and (4,2). Each shift removes one inversion.",
+      "co_ids": [
+        "CO3"
+      ]
+    },
+    {
+      "id": "sorting_basics_06",
+      "concept_id": "sorting_basics",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "What is the tight comparison count of standard selection sort on a sorted length-n array when every pass scans its entire suffix?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n^2)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(1)"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "The suffix scans make (n - 1) + (n - 2) + ... + 1 comparisons regardless of initial order.",
+      "co_ids": [
+        "CO3"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "concept_id": "graphs_representations",
+  "questions": [
+    {
+      "id": "graphs_representations_01",
+      "concept_id": "graphs_representations",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "In an adjacency matrix for a directed graph, what does a nonzero entry at row u and column v indicate in an unweighted 0/1 encoding?",
+      "options": [
+        {
+          "id": "a",
+          "text": "An edge u to v"
+        },
+        {
+          "id": "b",
+          "text": "An edge v to u"
+        },
+        {
+          "id": "c",
+          "text": "An isolated u"
+        },
+        {
+          "id": "d",
+          "text": "A vertex labeled u + v"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "Rows index the source vertex and columns index the destination.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graphs_representations_02",
+      "concept_id": "graphs_representations",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "For an undirected graph with no self-loops, how many adjacency-list entries does one edge contribute across all lists?",
+      "accepted_answers": [
+        "2",
+        "two"
+      ],
+      "solution_explanation": "Each endpoint lists the other once.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graphs_representations_03",
+      "concept_id": "graphs_representations",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int a[3][3] = {{0, 1, 1}, {0, 0, 1}, {1, 0, 0}};\n    int in = 0, out = 0;\n    for (int i = 0; i < 3; ++i) { in += a[i][2]; out += a[2][i]; }\n    std::cout << in << \" \" << out;\n}",
+      "expected_answer": "2 1",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "Column 2 has two ones and row 2 has one one, yielding indegree 2 and outdegree 1.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graphs_representations_04",
+      "concept_id": "graphs_representations",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "What is the tight storage bound for a directed graph\u2019s adjacency lists with V vertices and E edges?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(V^2)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(E^2)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(VE)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(V + E)"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "There are V list headers and one neighbor entry per directed edge.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graphs_representations_05",
+      "concept_id": "graphs_representations",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "A directed graph stores only outgoing adjacency lists. What index lets you enumerate all incoming neighbors of v in time proportional to its indegree plus one?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A list of vertices sorted by outdegree"
+        },
+        {
+          "id": "b",
+          "text": "A reverse adjacency list keyed by destination"
+        },
+        {
+          "id": "c",
+          "text": "An array of vertex names"
+        },
+        {
+          "id": "d",
+          "text": "A count of edges per source"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "The reverse list stores exactly the sources with edges into v.",
+      "co_ids": [
+        "CO6"
+      ]
+    },
+    {
+      "id": "graphs_representations_06",
+      "concept_id": "graphs_representations",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "Which value should encode an absent edge in a weighted matrix when weight 0 is valid?",
+      "options": [
+        {
+          "id": "a",
+          "text": "0"
+        },
+        {
+          "id": "b",
+          "text": "The smallest observed weight"
+        },
+        {
+          "id": "c",
+          "text": "A distinct absence marker, such as an empty optional"
+        },
+        {
+          "id": "d",
+          "text": "Every negative number regardless of allowed weights"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "An explicit absent value distinguishes no edge from an edge of weight zero.",
+      "co_ids": [
+        "CO6"
+      ]
+    }
+  ]
+}

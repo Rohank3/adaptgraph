@@ -1,0 +1,162 @@
+{
+  "concept_id": "bst",
+  "questions": [
+    {
+      "id": "bst_01",
+      "concept_id": "bst",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "In a BST with distinct keys, which side of key 15 contains key 11 if key 15 is the root?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Right subtree"
+        },
+        {
+          "id": "b",
+          "text": "Left subtree"
+        },
+        {
+          "id": "c",
+          "text": "Either subtree"
+        },
+        {
+          "id": "d",
+          "text": "Neither subtree"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "Every key smaller than the root belongs to its left subtree.",
+      "co_ids": [
+        "CO4",
+        "CO5"
+      ]
+    },
+    {
+      "id": "bst_02",
+      "concept_id": "bst",
+      "difficulty": "easy",
+      "format": "fill_blank",
+      "prompt": "Which traversal visits the keys of a BST in ascending order?",
+      "accepted_answers": [
+        "inorder",
+        "in-order",
+        "inorder traversal"
+      ],
+      "solution_explanation": "Inorder visits the smaller left keys before the root, then the larger right keys.",
+      "co_ids": [
+        "CO4",
+        "CO5"
+      ]
+    },
+    {
+      "id": "bst_03",
+      "concept_id": "bst",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nstruct Node { int key; Node* left; Node* right; };\nint main() {\n    Node low{3, nullptr, nullptr}, high{9, nullptr, nullptr};\n    Node root{6, &low, &high};\n    const Node* cur = &root;\n    int key = 9;\n    while (cur != nullptr) {\n        std::cout << cur->key;\n        if (cur->key == key) break;\n        cur = key < cur->key ? cur->left : cur->right;\n    }\n}",
+      "expected_answer": "69",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "9 is larger than 6, so the search follows the right child and stops.",
+      "co_ids": [
+        "CO4",
+        "CO5"
+      ]
+    },
+    {
+      "id": "bst_04",
+      "concept_id": "bst",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "What is the tight worst-case search time in an unbalanced BST with n nodes?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(1)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(n log n)"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "Sorted insertion can form a single chain, which a search may traverse end to end.",
+      "co_ids": [
+        "CO4",
+        "CO5"
+      ]
+    },
+    {
+      "id": "bst_05",
+      "concept_id": "bst",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "A BST has root 10, left child 6, and right child 18. Node 18 has left child 12, whose right child is 15. Which key is 10\u2019s inorder successor?",
+      "options": [
+        {
+          "id": "a",
+          "text": "6"
+        },
+        {
+          "id": "b",
+          "text": "18"
+        },
+        {
+          "id": "c",
+          "text": "15"
+        },
+        {
+          "id": "d",
+          "text": "12"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The successor is the smallest key in the right subtree, found by following left links from 18.",
+      "co_ids": [
+        "CO4",
+        "CO5"
+      ]
+    },
+    {
+      "id": "bst_06",
+      "concept_id": "bst",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "A distinct-key BST has root 20 and left child 10. Node 10 has right child 25. Which check detects the violation?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Propagate an upper bound of 20 throughout the left subtree"
+        },
+        {
+          "id": "b",
+          "text": "Compare each node only with its parent"
+        },
+        {
+          "id": "c",
+          "text": "Count the left and right children"
+        },
+        {
+          "id": "d",
+          "text": "Check that the root has fewer than three children"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "The entire left subtree must stay below 20. The local relation 25 > 10 is insufficient.",
+      "co_ids": [
+        "CO4",
+        "CO5"
+      ]
+    }
+  ]
+}
