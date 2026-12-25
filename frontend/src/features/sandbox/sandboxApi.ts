@@ -57,6 +57,13 @@ export class SandboxApiError extends Error {
   }
 }
 
+export function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof DOMException && err.name === "AbortError") ||
+    (err instanceof Error && err.name === "AbortError")
+  );
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -193,6 +200,15 @@ export async function simulateSandboxLearner(
   });
 }
 
+export function validateThresholdOrder(overrides: BKTOverrides): string | null {
+  const weakBelow = overrides.weak_below ?? DEFAULT_BKT_OVERRIDES.weak_below;
+  const masteredAt = overrides.mastered_at ?? DEFAULT_BKT_OVERRIDES.mastered_at;
+  if (weakBelow >= masteredAt) {
+    return `weak_below (${weakBelow.toFixed(2)}) must be strictly less than mastered_at (${masteredAt.toFixed(2)}).`;
+  }
+  return null;
+}
+
 export function validateBKTOverrides(value: unknown): { data?: BKTOverrides; error?: string } {
   if (!isRecord(value)) {
     return { error: "bkt_overrides must be a JSON object." };
@@ -211,6 +227,10 @@ export function validateBKTOverrides(value: unknown): { data?: BKTOverrides; err
       return { error: `bkt_overrides.${key} must be between ${min} and ${max}.` };
     }
     result[key as keyof BKTOverrides] = raw;
+  }
+  const thresholdError = validateThresholdOrder(result);
+  if (thresholdError) {
+    return { error: thresholdError };
   }
   return { data: result };
 }
@@ -246,7 +266,7 @@ export function validateReplayJsonText(
     }
   }
 
-  const courseSlug = parsed.course_slug ?? "ds";
+  const courseSlug = parsed.course_slug === undefined ? "ds" : parsed.course_slug;
   if (typeof courseSlug !== "string" || !SLUG_PATTERN.test(courseSlug)) {
     return { error: "course_slug must match ^[a-z][a-z0-9_]*$." };
   }
@@ -258,6 +278,19 @@ export function validateReplayJsonText(
       return { error: validated.error };
     }
     payloadOverrides = validated.data;
+  }
+
+  if (overrideControls !== undefined) {
+    const validatedControls = validateBKTOverrides(overrideControls);
+    if (validatedControls.error) {
+      return { error: validatedControls.error };
+    }
+  }
+
+  const mergedOverrides: BKTOverrides = { ...payloadOverrides, ...overrideControls };
+  const mergedThresholdError = validateThresholdOrder(mergedOverrides);
+  if (mergedThresholdError) {
+    return { error: mergedThresholdError };
   }
 
   if (!Array.isArray(parsed.attempts) || parsed.attempts.length === 0) {
@@ -311,7 +344,7 @@ export function validateReplayJsonText(
         error: `${rowLabel}.mode must be diagnostic_quick, diagnostic_full, practice, or reassess.`,
       };
     }
-    if (row.learner_id !== undefined && row.learner_id !== null) {
+    if (row.learner_id !== undefined) {
       if (typeof row.learner_id !== "string" || row.learner_id.trim().length === 0) {
         return { error: `${rowLabel}.learner_id must be a non-empty string.` };
       }
@@ -319,7 +352,7 @@ export function validateReplayJsonText(
         return { error: `${rowLabel}.learner_id must be at most 120 characters.` };
       }
     }
-    if (row.timestamp !== undefined && row.timestamp !== null) {
+    if (row.timestamp !== undefined) {
       if (typeof row.timestamp !== "string" || row.timestamp.length > 64) {
         return { error: `${rowLabel}.timestamp must be a string up to 64 characters.` };
       }
@@ -339,7 +372,7 @@ export function validateReplayJsonText(
   return {
     payload: {
       course_slug: courseSlug,
-      bkt_overrides: { ...payloadOverrides, ...overrideControls },
+      bkt_overrides: mergedOverrides,
       attempts,
     },
   };

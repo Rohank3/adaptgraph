@@ -97,15 +97,19 @@ export function SandboxView() {
         })}
       </div>
 
-      <div
-        id={`${baseId}-panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`${baseId}-tab-${activeTab}`}
-      >
-        {activeTab === "replay" ? <ReplayTab /> : null}
-        {activeTab === "simulator" ? <SimulatorTab /> : null}
-        {activeTab === "scenario" ? <ScenarioBuilderTab /> : null}
-      </div>
+      {TABS.map((tab) => (
+        <div
+          key={tab.id}
+          id={`${baseId}-panel-${tab.id}`}
+          role="tabpanel"
+          aria-labelledby={`${baseId}-tab-${tab.id}`}
+          hidden={activeTab !== tab.id}
+        >
+          {tab.id === "replay" ? <ReplayTab /> : null}
+          {tab.id === "simulator" ? <SimulatorTab /> : null}
+          {tab.id === "scenario" ? <ScenarioBuilderTab /> : null}
+        </div>
+      ))}
     </section>
   );
 }

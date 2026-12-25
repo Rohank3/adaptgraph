@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fetchCourseGraph } from "../../api/client";
 import type { ConceptNode } from "../../api/types";
 import { EmptyState, ErrorBanner, LoadingSkeleton } from "../../components/StatusStates";
@@ -10,8 +10,10 @@ import {
   fetchSandboxPresets,
   formatPercent,
   formatScore,
+  isAbortError,
   SandboxApiError,
   simulateSandboxLearner,
+  validateThresholdOrder,
 } from "./sandboxApi";
 import { TraceSummaryView } from "./TraceSummaryView";
 import type { BKTOverrides, SandboxPresetItem } from "./types";
@@ -21,6 +23,9 @@ const DEFAULT_MASTERY = 0.5;
 export function SimulatorTab() {
   const attemptsId = useId();
   const seedId = useId();
+
+  const simAbortRef = useRef<AbortController | null>(null);
+  const simSeqRef = useRef(0);
 
   const [nodes, setNodes] = useState<ConceptNode[]>([]);
   const [presets, setPresets] = useState<SandboxPresetItem[]>([]);
@@ -64,6 +69,8 @@ export function SimulatorTab() {
       } catch (err) {
         if (!active || controller.signal.aborted) return;
         setGraphError(err instanceof Error ? err.message : "Failed to load DS concepts.");
+        setInitLoading(false);
+        return;
       }
 
       try {
@@ -86,10 +93,13 @@ export function SimulatorTab() {
     return () => {
       active = false;
       controller.abort();
+      simAbortRef.current?.abort();
     };
   }, []);
 
   const applyPreset = (preset: SandboxPresetItem) => {
+    if (running) return;
+    simAbortRef.current?.abort();
     setTrueMastery((prev) => {
       const next: Record<string, number> = { ...prev };
       for (const [slug, val] of Object.entries(preset.true_mastery)) {
@@ -98,23 +108,43 @@ export function SimulatorTab() {
       return next;
     });
     setResult(null);
+    setRunError(null);
+    setRunErrorCode(undefined);
   };
 
   const handleRunSimulation = async () => {
+    simAbortRef.current?.abort();
+    const seq = simSeqRef.current + 1;
+    simSeqRef.current = seq;
+
     setRunError(null);
     setRunErrorCode(undefined);
     setResult(null);
+
+    const thresholdError = validateThresholdOrder(overrides);
+    if (thresholdError) {
+      setRunError(thresholdError);
+      return;
+    }
+
+    const controller = new AbortController();
+    simAbortRef.current = controller;
     setRunning(true);
     try {
-      const data = await simulateSandboxLearner({
-        course_slug: "ds",
-        true_mastery: trueMastery,
-        attempts_per_concept: attemptsPerConcept,
-        bkt_overrides: overrides,
-        seed,
-      });
+      const data = await simulateSandboxLearner(
+        {
+          course_slug: "ds",
+          true_mastery: trueMastery,
+          attempts_per_concept: attemptsPerConcept,
+          bkt_overrides: overrides,
+          seed,
+        },
+        controller.signal,
+      );
+      if (simSeqRef.current !== seq) return;
       setResult(data);
     } catch (err) {
+      if (isAbortError(err) || simSeqRef.current !== seq) return;
       if (err instanceof SandboxApiError) {
         setRunError(err.detail);
         setRunErrorCode(`HTTP ${err.status}`);
@@ -122,7 +152,9 @@ export function SimulatorTab() {
         setRunError(err instanceof Error ? err.message : "Failed to run static simulation.");
       }
     } finally {
-      setRunning(false);
+      if (simSeqRef.current === seq) {
+        setRunning(false);
+      }
     }
   };
 
@@ -137,6 +169,7 @@ export function SimulatorTab() {
   const weakMetrics = result ? extractMetrics(result.weak_detection) : null;
   const rootMetrics = result ? extractMetrics(result.root_gap_detection) : null;
   const dagValidity = result ? extractNumber(result.dag_validity_rate) : null;
+  const thresholdError = validateThresholdOrder(overrides);
 
   return (
     <div className="space-y-4">
@@ -156,9 +189,10 @@ export function SimulatorTab() {
               <button
                 key={preset.id}
                 type="button"
+                disabled={running}
                 title={preset.description}
                 onClick={() => applyPreset(preset)}
-                className="min-h-9 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                className="min-h-9 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {preset.label}
               </button>
@@ -177,11 +211,13 @@ export function SimulatorTab() {
             type="number"
             min={1}
             max={20}
+            step={1}
+            disabled={running}
             value={attemptsPerConcept}
             onChange={(e) =>
               setAttemptsPerConcept(Math.min(20, Math.max(1, Number(e.target.value) || 1)))
             }
-            className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:bg-slate-100"
           />
         </div>
 
@@ -192,14 +228,16 @@ export function SimulatorTab() {
           <input
             id={seedId}
             type="number"
+            step={1}
+            disabled={running}
             value={seed}
             onChange={(e) => setSeed(Number(e.target.value) || 0)}
-            className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:bg-slate-100"
           />
         </div>
       </div>
 
-      <fieldset className="rounded-lg border border-slate-200 bg-white p-4">
+      <fieldset disabled={running} className="rounded-lg border border-slate-200 bg-white p-4">
         <legend className="text-sm font-semibold text-slate-900">
           Static True Mastery ({nodes.length} concepts)
         </legend>
@@ -245,7 +283,7 @@ export function SimulatorTab() {
         <button
           type="button"
           onClick={() => void handleRunSimulation()}
-          disabled={running || nodes.length === 0}
+          disabled={running || nodes.length === 0 || Boolean(thresholdError)}
           className="min-h-10 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {running ? "Running simulation..." : "Run Static Simulation"}

@@ -154,10 +154,10 @@ export function TraceSummaryView({ data, heading = "Replay Output" }: TraceSumma
               </p>
               <dl className="mt-2 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
                 {Object.entries(aggregateSummary).map(([k, v]) => (
-                  <div key={k} className="rounded bg-white px-2.5 py-1.5">
-                    <dt className="font-mono text-slate-600">{k}</dt>
-                    <dd className="font-mono font-semibold text-slate-900">
-                      {typeof v === "object" ? JSON.stringify(v) : String(v)}
+                  <div key={k} className="min-w-0 rounded bg-white px-2.5 py-1.5">
+                    <dt className="truncate font-mono text-slate-600">{k}</dt>
+                    <dd className="break-all font-mono font-semibold text-slate-900">
+                      {v === null ? "N/A" : typeof v === "object" ? JSON.stringify(v) : String(v)}
                     </dd>
                   </div>
                 ))}
