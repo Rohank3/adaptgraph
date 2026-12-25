@@ -35,6 +35,9 @@ export function ConceptDrawer({
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.target instanceof HTMLSelectElement) {
+        return;
+      }
       if (event.key === "Escape") {
         onClose();
       }
@@ -43,7 +46,10 @@ export function ConceptDrawer({
     return () => window.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
-  const masteryPct = mastery ? `${Math.round(mastery.mastery_score * 100)}%` : "Unseen";
+  const masteryPct =
+    mastery && mastery.status !== "unseen"
+      ? `${Math.round(mastery.mastery_score * 100)}%`
+      : "Unseen";
   const statusLabel = mastery ? mastery.status : "unseen";
 
   return (

@@ -7,7 +7,9 @@ export const ConceptNodeCard = memo(function ConceptNodeCard({
 }: NodeProps<ConceptFlowNode>) {
   const meta = STATE_META[data.visualState];
   const scoreLabel =
-    data.masteryScore !== null ? `${Math.round(data.masteryScore * 100)}%` : "--";
+    data.masteryScore !== null && data.status !== "unseen"
+      ? `${Math.round(data.masteryScore * 100)}%`
+      : "--";
 
   return (
     <div
@@ -28,7 +30,9 @@ export const ConceptNodeCard = memo(function ConceptNodeCard({
         <span className="font-mono font-semibold text-slate-700">T{data.tier}</span>
       </div>
 
-      <p className="mt-1.5 truncate text-xs font-semibold leading-snug">{data.title}</p>
+      <p title={data.title} className="mt-1.5 truncate text-xs font-semibold leading-snug">
+        {data.title}
+      </p>
 
       <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
         <span className="font-mono font-semibold">{scoreLabel}</span>

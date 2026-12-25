@@ -51,6 +51,8 @@ const DEFAULT_THRESHOLDS: CourseThresholds = {
   mastered_at: 0.8,
 };
 
+const FIT_VIEW_OPTIONS = { padding: 0.14 };
+
 export function ConceptMapView({ onPracticeConcept }: ConceptMapViewProps) {
   const { activeSession, mockMode } = useSession();
   const headingId = useId();
@@ -72,6 +74,8 @@ export function ConceptMapView({ onPracticeConcept }: ConceptMapViewProps) {
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
 
   const loadData = useCallback(async () => {
+    const runMockMode = mockMode;
+    const courseSlug = activeSession?.course_slug ?? "ds";
     abortRef.current?.abort();
     const seq = seqRef.current + 1;
     seqRef.current = seq;
@@ -80,6 +84,10 @@ export function ConceptMapView({ onPracticeConcept }: ConceptMapViewProps) {
 
     setLoading(true);
     setError(null);
+    setSelectedId(null);
+    setNodes([]);
+    setEdges([]);
+    setThresholds(DEFAULT_THRESHOLDS);
     setMasteryByConcept({});
     setRootGapIds([]);
     setLearnPathByConcept({});
@@ -87,8 +95,8 @@ export function ConceptMapView({ onPracticeConcept }: ConceptMapViewProps) {
 
     try {
       const [course, graph] = await Promise.all([
-        fetchCourse("ds", controller.signal),
-        fetchCourseGraph("ds", controller.signal),
+        fetchCourse(courseSlug, controller.signal, { mockMode: runMockMode }),
+        fetchCourseGraph(courseSlug, controller.signal, { mockMode: runMockMode }),
       ]);
       if (seqRef.current !== seq) return;
 
@@ -102,16 +110,19 @@ export function ConceptMapView({ onPracticeConcept }: ConceptMapViewProps) {
             activeSession.learner_id,
             activeSession.session_token,
             controller.signal,
+            { mockMode: runMockMode },
           ),
           fetchLearnPath(
             activeSession.learner_id,
             activeSession.session_token,
             controller.signal,
+            { mockMode: runMockMode },
           ),
           fetchProgress(
             activeSession.learner_id,
             activeSession.session_token,
             controller.signal,
+            { mockMode: runMockMode },
           ),
         ]);
         if (seqRef.current !== seq) return;
@@ -139,14 +150,15 @@ export function ConceptMapView({ onPracticeConcept }: ConceptMapViewProps) {
         setLoading(false);
       }
     }
-  }, [activeSession]);
+  }, [activeSession, mockMode]);
 
   useEffect(() => {
     void loadData();
     return () => {
+      seqRef.current += 1;
       abortRef.current?.abort();
     };
-  }, [loadData, mockMode]);
+  }, [loadData]);
 
   const rootGapSet = useMemo(() => new Set(rootGapIds), [rootGapIds]);
 
@@ -327,16 +339,16 @@ export function ConceptMapView({ onPracticeConcept }: ConceptMapViewProps) {
             onNodeClick={handleNodeClick}
             onPaneClick={() => setSelectedId(null)}
             fitView
-            fitViewOptions={{ padding: 0.14 }}
+            fitViewOptions={FIT_VIEW_OPTIONS}
             minZoom={0.2}
             maxZoom={1.6}
             nodesDraggable={false}
             nodesConnectable={false}
-            proOptions={{ hideAttribution: true }}
           >
             <Background gap={20} size={1} color="#cbd5e1" />
             <Controls showInteractive={false} />
             <MiniMap
+              className="hidden sm:block"
               pannable
               zoomable
               nodeColor={(node) => {
