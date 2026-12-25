@@ -688,3 +688,47 @@ for (int i = n; i > 1; i /= 2) {
   },
 ];
 
+export const MOCK_PRACTICE_EXTRAS: MockQuestionEntry[] = [
+  {
+    question: {
+      id: "prog_basics_02",
+      concept_id: "prog_basics",
+      difficulty: "medium",
+      format: "mcq",
+      prompt: "What happens if a C++ function returns a pointer to a local stack variable?",
+      options: [
+        { id: "a", text: "It produces a dangling pointer because the stack frame ends on return." },
+        { id: "b", text: "The compiler automatically moves it to the heap." },
+        { id: "c", text: "The variable stays valid until program exit." },
+        { id: "d", text: "It converts the pointer to a reference." },
+      ],
+      co_ids: ["CO1"],
+      tags: ["stack-lifetime"],
+    },
+    correctOptionId: "a",
+    solutionExplanation:
+      "Local variables have automatic storage duration and become invalid once the function returns.",
+  },
+  {
+    question: {
+      id: "arrays_indexing_02",
+      concept_id: "arrays_indexing",
+      difficulty: "medium",
+      format: "trace_output",
+      prompt: "What does this C++17 snippet print?",
+      code_snippet: `#include <iostream>
+int main() {
+    int a[4] = {2, 5, 8, 11};
+    int* p = a + 1;
+    std::cout << p[2] << "\\n";
+    return 0;
+}`,
+      code_language: "cpp17",
+      co_ids: ["CO1", "CO2"],
+      tags: ["pointer-offset"],
+    },
+    expectedAnswer: "11",
+    solutionExplanation: "p points to a[1], so p[2] accesses a[1 + 2] = a[3] = 11.",
+  },
+];
+

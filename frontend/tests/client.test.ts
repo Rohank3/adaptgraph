@@ -46,7 +46,7 @@ describe("Typed API client", () => {
     );
   });
 
-  it("throws ApiError instance on non-JSON error responses", async () => {
+  it("throws ApiError instance on non-JSON error responses and parses FastAPI 422 array detail", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -61,6 +61,47 @@ describe("Typed API client", () => {
     await expect(
       createLearner({ name: "Test", email: "test@example.edu", course_slug: "ds" }),
     ).rejects.toBeInstanceOf(ApiError);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        json: async () => ({
+          detail: [{ loc: ["body", "email"], msg: "value is not a valid email address" }],
+        }),
+      }),
+    );
+
+    await expect(
+      createLearner({ name: "Test", email: "bad", course_slug: "ds" }),
+    ).rejects.toMatchObject({
+      status: 422,
+      detail: "body.email: value is not a valid email address",
+    });
+  });
+
+  it("persists mock seenQuestionIds as JSON array without Set serialization crash", async () => {
+    setMockModeEnabled(true);
+    const learner = await createLearner({
+      name: "Mock Persisted",
+      email: "mock@example.edu",
+      course_slug: "ds",
+    });
+
+    await submitDiagnostic(learner.learner_id, learner.session_token, {
+      mode: "quick",
+      answers: [{ question_id: "prog_basics_01", answer: "7", skipped: false }],
+    });
+
+    const rawStates = window.localStorage.getItem("adaptgraph.mock_learner_states");
+    expect(rawStates).toContain("prog_basics_01");
+
+    const parsed = JSON.parse(rawStates ?? "{}") as Record<
+      string,
+      { seenQuestionIds?: unknown }
+    >;
+    expect(Array.isArray(parsed[learner.learner_id]?.seenQuestionIds)).toBe(true);
   });
 
   it("covers all 7 tiers (0..6) in Quick Diagnostic and traces recursive root gaps", async () => {
