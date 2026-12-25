@@ -247,10 +247,12 @@ describe("SandboxView", () => {
 
   it("blocks submission when weak_below >= mastered_at", async () => {
     const replaySpy = vi.fn();
+    let settledFetches = 0;
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(async (url: string) => {
         if (url.endsWith("/health")) {
+          settledFetches += 1;
           return mockJsonResponse({
             status: "ok",
             version: "0.1.0",
@@ -262,11 +264,13 @@ describe("SandboxView", () => {
           replaySpy();
           return mockJsonResponse({});
         }
+        settledFetches += 1;
         return mockJsonResponse({ detail: "Not found" }, 404);
       }),
     );
 
     renderSandbox();
+    await waitFor(() => expect(settledFetches).toBe(3));
     const weakSlider = screen.getAllByLabelText("Weak below")[0];
     fireEvent.change(weakSlider, { target: { value: "0.85" } });
     expect(screen.getByRole("alert")).toHaveTextContent(/strictly less than/i);
