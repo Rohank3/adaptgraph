@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMockModeEnabled } from "../../api/client";
 import { MOCK_DS_COURSE, MOCK_DS_EDGES, MOCK_DS_NODES } from "../../api/mockData";
@@ -6,6 +6,7 @@ import { SessionProvider } from "../../api/session";
 import {
   buildCoBarData,
   buildMasteryTimeline,
+  formatCompactUtc,
   formatDeltaPct,
   summarizeDeltas,
 } from "./progressData";
@@ -45,7 +46,7 @@ function seedLearner() {
 }
 
 describe("progressData helpers", () => {
-  it("builds sorted mastery timelines and filters by concept", () => {
+  it("builds Date.parse-sorted mastery timelines and filters by concept", () => {
     const series = [
       {
         timestamp: "2026-12-25T10:02:00Z",
@@ -55,7 +56,7 @@ describe("progressData helpers", () => {
         is_correct: true,
       },
       {
-        timestamp: "2026-12-25T10:00:00Z",
+        timestamp: "2026-12-25T15:30:00+05:30",
         concept_id: "prog_basics",
         bkt_after: 0.72,
         mode: "diagnostic_quick" as const,
@@ -81,7 +82,7 @@ describe("progressData helpers", () => {
     expect(onlyArrays.rows[1].bkt_pct).toBe(62);
   });
 
-  it("maps CO accuracy, handles zero-attempt COs, and summarizes deltas", () => {
+  it("maps CO accuracy, summarizes deltas, and avoids negative zero formatting", () => {
     const bars = buildCoBarData([
       { code: "CO1", correct_count: 3, total_count: 4, accuracy: 0.75 },
       { code: "CO6", correct_count: 0, total_count: 0, accuracy: null },
@@ -110,7 +111,9 @@ describe("progressData helpers", () => {
     });
     expect(formatDeltaPct(0.32)).toBe("+32.0%");
     expect(formatDeltaPct(-0.15)).toBe("-15.0%");
+    expect(formatDeltaPct(-0.0001)).toBe("0.0%");
     expect(formatDeltaPct(0)).toBe("0.0%");
+    expect(formatCompactUtc("2026-12-25T10:02:00Z")).toBe("12-25 10:02 UTC");
   });
 });
 
@@ -148,7 +151,93 @@ describe("ProgressView", () => {
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
-  it("renders KPI summary, CO attainment badges, pre/latest deltas, and sorting", async () => {
+  it("shows empty-attempts state when series is empty and invokes onStartDiagnostic", async () => {
+    seedLearner();
+    const onStart = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith("/health")) {
+          return mockJsonResponse({
+            status: "ok",
+            version: "0.1.0",
+            llm_provider: "none",
+            database: "sqlite",
+          });
+        }
+        if (url.endsWith("/courses/ds")) {
+          return mockJsonResponse(MOCK_DS_COURSE);
+        }
+        if (url.endsWith("/courses/ds/graph")) {
+          return mockJsonResponse({ course_slug: "ds", nodes: MOCK_DS_NODES, edges: MOCK_DS_EDGES });
+        }
+        return mockJsonResponse({ series: [], deltas: [], co_accuracy: [] });
+      }),
+    );
+
+    render(
+      <SessionProvider>
+        <ProgressView onStartDiagnostic={onStart} />
+      </SessionProvider>,
+    );
+    expect(await screen.findByText("No recorded attempts yet")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Start Diagnostic" }));
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders KPI summary, falls back gracefully on empty deltas/co_accuracy", async () => {
+    seedLearner();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith("/health")) {
+          return mockJsonResponse({
+            status: "ok",
+            version: "0.1.0",
+            llm_provider: "none",
+            database: "sqlite",
+          });
+        }
+        if (url.endsWith("/courses/ds")) {
+          return mockJsonResponse(MOCK_DS_COURSE);
+        }
+        if (url.endsWith("/courses/ds/graph")) {
+          return mockJsonResponse({ course_slug: "ds", nodes: MOCK_DS_NODES, edges: MOCK_DS_EDGES });
+        }
+        return mockJsonResponse({
+          series: [
+            {
+              timestamp: "2026-12-25T10:00:00Z",
+              concept_id: "arrays_indexing",
+              bkt_after: 0.45,
+              mode: "diagnostic_quick",
+              is_correct: false,
+            },
+            {
+              timestamp: "2026-12-25T10:01:00Z",
+              concept_id: "recursion",
+              bkt_after: 0.7,
+              mode: "practice",
+              is_correct: true,
+            },
+          ],
+          deltas: [],
+          co_accuracy: [],
+        });
+      }),
+    );
+
+    render(
+      <SessionProvider>
+        <ProgressView />
+      </SessionProvider>,
+    );
+    expect(await screen.findByText("No Course Outcome accuracy records returned yet.")).toBeInTheDocument();
+    expect(screen.getByText("No per-concept delta records returned yet.")).toBeInTheDocument();
+    expect(screen.getByText("Total attempts").closest("div")).toHaveTextContent("2");
+  });
+
+  it("renders KPI summary, CO attainment badges, filters timeline count, and reorders delta rows", async () => {
     seedLearner();
     vi.stubGlobal(
       "fetch",
@@ -198,6 +287,13 @@ describe("ProgressView", () => {
             ],
             deltas: [
               {
+                concept_id: "recursion",
+                pre_bkt: 0.22,
+                latest_bkt: 0.5,
+                delta: 0.28,
+                attempt_count: 1,
+              },
+              {
                 concept_id: "arrays_indexing",
                 pre_bkt: 0.3,
                 latest_bkt: 0.62,
@@ -205,11 +301,11 @@ describe("ProgressView", () => {
                 attempt_count: 2,
               },
               {
-                concept_id: "recursion",
-                pre_bkt: 0.22,
-                latest_bkt: 0.22,
-                delta: 0,
-                attempt_count: 1,
+                concept_id: "binary_search",
+                pre_bkt: 0.5,
+                latest_bkt: 0.4,
+                delta: -0.1,
+                attempt_count: 3,
               },
             ],
             co_accuracy: [
@@ -229,23 +325,51 @@ describe("ProgressView", () => {
     );
 
     expect(await screen.findByText("Mastery Over Time")).toBeInTheDocument();
+    expect(screen.getByText(/3 plotted attempts/)).toBeInTheDocument();
     expect(screen.getByText("50% (1/2)")).toBeInTheDocument();
     expect(screen.getByText("No attempts")).toBeInTheDocument();
     expect(screen.getByText("+32.0%")).toBeInTheDocument();
 
-    // Filter to one concept and change delta sort order.
+    const deltaHeading = screen.getByText("Pre to Latest Mastery Deltas");
+    const deltaSection = deltaHeading.closest("div")?.parentElement?.parentElement;
+    expect(deltaSection).toBeTruthy();
+
+    const getRowIds = () =>
+      within(deltaSection as HTMLElement)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.textContent ?? "");
+
+    // Default sort = largest delta: arrays_indexing (+32%), recursion (+28%), binary_search (-10%).
+    let rows = getRowIds();
+    expect(rows[0]).toContain("arrays_indexing");
+    expect(rows[1]).toContain("recursion");
+    expect(rows[2]).toContain("binary_search");
+
+    // Sort by concept ID: arrays_indexing, binary_search, recursion.
+    fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "concept" } });
+    rows = getRowIds();
+    expect(rows[0]).toContain("arrays_indexing");
+    expect(rows[1]).toContain("binary_search");
+    expect(rows[2]).toContain("recursion");
+
+    // Sort by most attempts: binary_search (3), arrays_indexing (2), recursion (1).
+    fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "attempts" } });
+    rows = getRowIds();
+    expect(rows[0]).toContain("binary_search");
+    expect(rows[1]).toContain("arrays_indexing");
+    expect(rows[2]).toContain("recursion");
+
+    // Filtering narrows timeline plotted attempts count from 3 to 2.
     fireEvent.change(screen.getByLabelText("Concept filter"), {
       target: { value: "arrays_indexing" },
     });
-    fireEvent.change(screen.getByLabelText("Sort by"), {
-      target: { value: "concept" },
-    });
-    expect(screen.getByLabelText("Concept filter")).toHaveValue("arrays_indexing");
-    expect(screen.getByLabelText("Sort by")).toHaveValue("concept");
+    expect(screen.getByText(/2 plotted attempts/)).toBeInTheDocument();
   });
 
-  it("surfaces API errors explicitly without mock fallback", async () => {
+  it("surfaces API errors explicitly and retries successfully", async () => {
     seedLearner();
+    let shouldFail = true;
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(async (url: string) => {
@@ -257,7 +381,16 @@ describe("ProgressView", () => {
             database: "sqlite",
           });
         }
-        return mockJsonResponse({ detail: "Progress service down" }, 503);
+        if (shouldFail) {
+          return mockJsonResponse({ detail: "Progress service down" }, 503);
+        }
+        if (url.endsWith("/courses/ds")) {
+          return mockJsonResponse(MOCK_DS_COURSE);
+        }
+        if (url.endsWith("/courses/ds/graph")) {
+          return mockJsonResponse({ course_slug: "ds", nodes: MOCK_DS_NODES, edges: MOCK_DS_EDGES });
+        }
+        return mockJsonResponse({ series: [], deltas: [], co_accuracy: [] });
       }),
     );
 
@@ -269,5 +402,9 @@ describe("ProgressView", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/HTTP 503/);
     expect(screen.getByRole("alert")).toHaveTextContent(/Progress service down/);
+
+    shouldFail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("No recorded attempts yet")).toBeInTheDocument();
   });
 });
