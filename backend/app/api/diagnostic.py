@@ -12,11 +12,12 @@ from app.api.deps import AuthenticatedLearner, DbSession, EngineDep, LLMDep
 from app.api.engine_port import AttemptMode
 from app.api.grading import grade_question_answer
 from app.api.services import (
-    build_and_persist_learnpath,
     build_learner_profile,
+    compute_learnpath,
     fetch_recent_practice_outcomes,
     get_bkt_and_thresholds,
     load_course_graph_nodes,
+    persist_learnpath,
     to_public_question,
 )
 from app.models.course import Course, Question
@@ -144,6 +145,14 @@ def submit_diagnostic(
             select(MasteryState).where(MasteryState.learner_id == learner.id)
         )
     }
+    prior_question_ids = set(
+        db.scalars(
+            select(Attempt.question_id).where(
+                Attempt.learner_id == learner.id,
+                Attempt.question_id.in_(question_ids),
+            )
+        )
+    )
 
     attempt_mode: AttemptMode = (
         "diagnostic_quick" if payload.mode == "quick" else "diagnostic_full"
@@ -165,6 +174,8 @@ def submit_diagnostic(
 
         bkt_after = engine.update_bkt(prior, is_correct, params, skipped=item.skipped)
         target_diff = engine.initial_difficulty_from_mastery(bkt_after)
+        is_repeat_effective = question.id in prior_question_ids
+        prior_question_ids.add(question.id)
 
         db.add(
             Attempt(
@@ -175,11 +186,11 @@ def submit_diagnostic(
                 submitted_answer_json={
                     "answer": item.answer,
                     "skipped": item.skipped,
-                    "is_repeat": False,
+                    "is_repeat": is_repeat_effective,
                 },
                 is_correct=is_correct,
                 skipped=item.skipped,
-                is_repeat=False,
+                is_repeat=is_repeat_effective,
                 difficulty=question.difficulty,
                 bkt_before=prior,
                 bkt_after=bkt_after,
@@ -193,7 +204,7 @@ def submit_diagnostic(
                 mastery_score=bkt_after,
                 status="observed",
                 target_difficulty=target_diff,
-                consecutive_correct=1 if is_correct else 0,
+                consecutive_correct=0,
                 consecutive_wrong=0 if is_correct else 1,
                 is_persistent_gap=False,
                 recent_misses_last_5=0,
@@ -207,7 +218,6 @@ def submit_diagnostic(
             ms.target_difficulty = target_diff
             ms.attempt_count += 1
             if is_correct:
-                ms.consecutive_correct += 1
                 ms.consecutive_wrong = 0
             else:
                 ms.consecutive_correct = 0
@@ -275,7 +285,8 @@ def submit_diagnostic(
             existing_ms.target_difficulty = inferred_diff
 
     db.flush()
-    learnpath = build_and_persist_learnpath(db, learner, engine, llm)
+    learnpath = compute_learnpath(db, learner, engine, llm)
+    persist_learnpath(db, learner, learnpath)
     db.commit()
     profile = build_learner_profile(db, learner)
 

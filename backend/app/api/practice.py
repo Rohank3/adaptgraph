@@ -12,9 +12,10 @@ from app.api.deps import AuthenticatedLearner, DbSession, EngineDep, LLMDep
 from app.api.engine_port import Difficulty
 from app.api.grading import grade_question_answer
 from app.api.services import (
-    build_and_persist_learnpath,
+    compute_learnpath,
     fetch_recent_practice_outcomes,
     get_bkt_and_thresholds,
+    persist_learnpath,
     to_public_question,
 )
 from app.models.course import Concept, Course, Prerequisite, Question
@@ -266,7 +267,8 @@ def submit_practice_answer(
                     break
 
     db.flush()
-    learnpath = build_and_persist_learnpath(db, learner, engine, llm)
+    learnpath = compute_learnpath(db, learner, engine, llm)
+    persist_learnpath(db, learner, learnpath)
     db.commit()
 
     return AssessAnswerResponse(

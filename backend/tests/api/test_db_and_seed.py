@@ -14,14 +14,17 @@ from sqlalchemy.orm import Session
 from alembic import command
 from app.db.base import Base
 from app.db.seed import DEFAULT_PACK_DIR, SeedValidationError, load_course_pack
+from app.db.session import create_engine_for_url
 from app.models import (
     Attempt,
     Concept,
     Course,
     CourseOutcome,
     Learner,
+    MasteryState,
     Prerequisite,
     Question,
+    Recommendation,
 )
 from tests.api.conftest import build_pack_with_questions
 
@@ -61,6 +64,108 @@ def test_alembic_upgrade_downgrade_and_tables_exist(tmp_path: Path) -> None:
     engine.dispose()
 
     command.upgrade(cfg, "head")
+
+
+def test_alembic_upgrade_with_seeded_fk_rows_succeeds_and_passes_fk_check(
+    tmp_path: Path,
+) -> None:
+    db_path = tmp_path / "seeded_migration.db"
+    db_url = f"sqlite:///{db_path}"
+    cfg = Config(str(ALEMBIC_INI))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", db_url)
+
+    # 1. Upgrade to initial schema revision before batch-rebuild migration
+    command.upgrade(cfg, "f4053234408e")
+
+    # 2. Seed representative rows across course, concept, question, learner, and attempt tables
+    pack_dir = build_pack_with_questions(tmp_path)
+    app_engine = create_engine_for_url(db_url)
+    with Session(app_engine) as session:
+        summary = load_course_pack(session, pack_dir=pack_dir)
+        course = session.scalar(select(Course).where(Course.slug == "ds"))
+        assert course is not None
+        concept = session.scalar(
+            select(Concept).where(
+                Concept.course_id == course.id, Concept.slug == "prog_basics"
+            )
+        )
+        assert concept is not None
+        question = session.scalar(
+            select(Question).where(Question.concept_id == concept.id)
+        )
+        assert question is not None
+
+        learner = Learner(
+            name="Migration Tester",
+            email="mig@example.edu",
+            course_id=course.id,
+            session_token_hash="d" * 64,
+        )
+        session.add(learner)
+        session.flush()
+
+        attempt = Attempt(
+            learner_id=learner.id,
+            question_id=question.id,
+            concept_id=concept.id,
+            mode="practice",
+            submitted_answer_json={"answer": "a", "skipped": False, "is_repeat": False},
+            is_correct=True,
+            skipped=False,
+            is_repeat=False,
+            difficulty="easy",
+            bkt_before=0.30,
+            bkt_after=0.65,
+        )
+        session.add(attempt)
+        session.add(
+            MasteryState(
+                learner_id=learner.id,
+                concept_id=concept.id,
+                mastery_score=0.65,
+                status="observed",
+                target_difficulty="medium",
+                consecutive_correct=1,
+                consecutive_wrong=0,
+                is_persistent_gap=False,
+                recent_misses_last_5=0,
+                attempt_count=1,
+            )
+        )
+        session.add(
+            Recommendation(
+                learner_id=learner.id,
+                ranked_concepts_json={"status": "active", "items": []},
+                rationale_text="Continue with loops_iteration.",
+                rationale_source="template",
+                facts_json={},
+            )
+        )
+        session.commit()
+    app_engine.dispose()
+
+    # 3. Upgrade seeded database through batch rebuilds (00df2f355069) to head
+    command.upgrade(cfg, "head")
+
+    # 4. Verify seeded data survived and PRAGMA foreign_key_check is clean
+    verify_engine = create_engine_for_url(db_url)
+    with verify_engine.connect() as conn:
+        fk_enabled = conn.execute(text("PRAGMA foreign_keys")).scalar()
+        assert fk_enabled == 1
+        violations = conn.execute(text("PRAGMA foreign_key_check")).fetchall()
+        assert violations == []
+
+    with Session(verify_engine) as session:
+        assert session.scalar(select(func.count(Course.id))) == 1
+        assert session.scalar(select(func.count(Concept.id))) == summary.concepts_count
+        assert session.scalar(select(func.count(Prerequisite.concept_id))) == summary.edges_count
+        assert session.scalar(select(func.count(Question.id))) == summary.questions_count
+        assert session.scalar(select(func.count(Learner.id))) == 1
+        assert session.scalar(select(func.count(Attempt.id))) == 1
+        assert session.scalar(select(func.count(MasteryState.learner_id))) == 1
+        assert session.scalar(select(func.count(Recommendation.id))) == 1
+    verify_engine.dispose()
 
 
 def test_ds_seed_loader_is_idempotent(tmp_path: Path) -> None:

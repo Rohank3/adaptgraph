@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from functools import lru_cache
 from typing import Any, Literal, cast
 
 from sqlalchemy import select
@@ -23,8 +24,9 @@ from app.schemas.learner import (
 )
 
 
+@lru_cache
 def get_llm_service() -> LLMService:
-    """Build the optional LLM phrasing service from application settings."""
+    """Return the cached optional LLM phrasing service from application settings."""
     settings = get_settings()
     return LLMService(
         provider=settings.llm_provider,
@@ -258,7 +260,7 @@ def _to_rationale_facts(
     )
 
 
-def build_and_persist_learnpath(
+def compute_learnpath(
     db: Session,
     learner: Learner,
     engine: EnginePort,
@@ -266,7 +268,7 @@ def build_and_persist_learnpath(
     *,
     limit: int = 5,
 ) -> LearnpathResponse:
-    """Compute ranked learning path via M3 engine, phrase via M1 LLM, and persist snapshot."""
+    """Compute ranked learning path via M3 engine and M1 LLM without DB writes."""
     course = db.scalar(select(Course).where(Course.id == learner.course_id))
     assert course is not None
     params, weak_below, mastered_at = get_bkt_and_thresholds(course, engine)
@@ -313,23 +315,12 @@ def build_and_persist_learnpath(
             )
 
     if all_mastered:
-        response = LearnpathResponse(
+        return LearnpathResponse(
             status="all_mastered",
             root_gaps=[],
             downstream_gaps=[],
             items=[],
         )
-        db.add(
-            Recommendation(
-                learner_id=learner.id,
-                ranked_concepts_json=response.model_dump(mode="json"),
-                rationale_text="All concepts observed at mastered threshold.",
-                rationale_source="template",
-                facts_json={},
-            )
-        )
-        db.flush()
-        return response
 
     root_gaps, downstream_map = engine.find_gaps(nodes, engine_states, weak_below=weak_below)
     ranked = engine.rank_learning_path(
@@ -337,11 +328,7 @@ def build_and_persist_learnpath(
     )
 
     items: list[LearnpathItem] = []
-    top_rationale_text = ""
-    top_rationale_source: Literal["template", "llm"] = "template"
-    top_facts: dict[str, Any] = {}
-
-    for idx, rec in enumerate(ranked):
+    for rec in ranked:
         concept = by_slug[rec.concept_id]
         state_obj = engine_states[rec.concept_id]
         facts = _to_rationale_facts(
@@ -352,10 +339,6 @@ def build_and_persist_learnpath(
             tuple(rec.root_gaps),
         )
         phrased = llm.phrase(facts, rec.rationale_text)
-        if idx == 0:
-            top_rationale_text = phrased.text
-            top_rationale_source = phrased.source
-            top_facts = dict(rec.rationale_facts)
         items.append(
             LearnpathItem(
                 concept_id=rec.concept_id,
@@ -374,23 +357,44 @@ def build_and_persist_learnpath(
         DownstreamGapItem(concept_id=cid, root_gaps=list(roots))
         for cid, roots in sorted(downstream_map.items())
     ]
-    response = LearnpathResponse(
+    return LearnpathResponse(
         status="active",
         root_gaps=list(root_gaps),
         downstream_gaps=downstream_items,
         items=items,
     )
-    db.add(
-        Recommendation(
-            learner_id=learner.id,
-            ranked_concepts_json=response.model_dump(mode="json"),
-            rationale_text=top_rationale_text,
-            rationale_source=top_rationale_source,
-            facts_json=top_facts,
-        )
+
+
+def persist_learnpath(
+    db: Session,
+    learner: Learner,
+    learnpath: LearnpathResponse,
+) -> Recommendation:
+    """Persist a computed LearnpathResponse snapshot in the recommendations table."""
+    if learnpath.status == "all_mastered":
+        rationale_text = "All concepts observed at mastered threshold."
+        rationale_source: Literal["template", "llm"] = "template"
+        facts_json: dict[str, Any] = {}
+    elif learnpath.items:
+        top = learnpath.items[0]
+        rationale_text = top.rationale_text
+        rationale_source = top.rationale_source
+        facts_json = top.model_dump(mode="json")
+    else:
+        rationale_text = ""
+        rationale_source = "template"
+        facts_json = {}
+
+    rec = Recommendation(
+        learner_id=learner.id,
+        ranked_concepts_json=learnpath.model_dump(mode="json"),
+        rationale_text=rationale_text,
+        rationale_source=rationale_source,
+        facts_json=facts_json,
     )
+    db.add(rec)
     db.flush()
-    return response
+    return rec
 
 
 def fetch_recent_practice_outcomes(

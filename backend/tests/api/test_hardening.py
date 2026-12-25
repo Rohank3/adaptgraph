@@ -8,14 +8,17 @@ from collections.abc import AsyncGenerator
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.engine_port import get_engine_port
 from app.api.router import api_router
 from app.api.sandbox import MAX_UPLOAD_BYTES, _read_bounded_body
+from app.api.services import get_llm_service
+from app.config import get_settings
 from app.db.session import get_db
-from app.models import Attempt, Concept, Course, MasteryState, Question
+from app.llm import LLMService
+from app.models import Attempt, Concept, Course, MasteryState, Question, Recommendation
 from tests.api.conftest import StubEngine
 
 
@@ -329,3 +332,226 @@ def test_diagnostic_retake_reconciles_persistent_gap(
         # c1 remains < 0.80 so persistent gap stays True
         assert concepts_map[c1.slug]["mastery_score"] < 0.80
         assert concepts_map[c1.slug]["is_persistent_gap"] is True
+
+
+def test_get_llm_service_is_cached_and_isolatable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    get_settings.cache_clear()
+    get_llm_service.cache_clear()
+    try:
+        first = get_llm_service()
+        second = get_llm_service()
+        assert first is second
+
+        # Internal cache persists across repeated dependency resolutions
+        first._cache["test-key"] = "cached-value"
+        assert second._cache.get("test-key") == "cached-value"
+
+        # Clearing caches picks up updated settings cleanly
+        monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "12.5")
+        get_settings.cache_clear()
+        get_llm_service.cache_clear()
+        reloaded = get_llm_service()
+        assert reloaded is not first
+        assert reloaded._timeout_seconds == 12.5
+        assert reloaded._cache == {}
+    finally:
+        get_settings.cache_clear()
+        get_llm_service.cache_clear()
+
+
+def test_get_llm_service_retains_cache_across_requests_and_allows_override(
+    seeded_session: Session,
+) -> None:
+    class _CountingClient:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def rewrite(self, prompt: str, *, timeout_seconds: float) -> str:
+            self.calls += 1
+            return "Programming Basics sits at 30% mastery. Review basics."
+
+    client_double = _CountingClient()
+    cached_svc = LLMService(provider="gemini", client=client_double)
+
+    app = FastAPI()
+    app.include_router(api_router)
+    app.dependency_overrides[get_db] = lambda: seeded_session
+    app.dependency_overrides[get_engine_port] = lambda: StubEngine()
+    app.dependency_overrides[get_llm_service] = lambda: cached_svc
+
+    with TestClient(app) as client:
+        learner_id, headers = _create_learner(client)
+        r1 = client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+        r2 = client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        # 5 ranked items on first request, 0 new LLM calls on second request
+        calls_after_first = client_double.calls
+        assert calls_after_first > 0
+        r3 = client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+        assert r3.status_code == 200
+        assert client_double.calls == calls_after_first
+
+
+def test_get_learnpath_is_read_only_and_write_flows_persist_recommendations(
+    api_client: TestClient, seeded_session: Session
+) -> None:
+    learner_id, headers = _create_learner(api_client)
+
+    def _rec_count() -> int:
+        val = seeded_session.scalar(
+            select(func.count(Recommendation.id)).where(
+                Recommendation.learner_id == learner_id
+            )
+        )
+        return int(val or 0)
+
+    # 1. Initial GET learnpath creates 0 Recommendation rows and is repeatable
+    assert _rec_count() == 0
+    lp1 = api_client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+    lp2 = api_client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+    assert lp1.status_code == 200
+    assert lp2.status_code == 200
+    assert lp1.json() == lp2.json()
+    assert lp1.json()["status"] == "active"
+    assert len(lp1.json()["items"]) > 0
+    assert _rec_count() == 0
+
+    # 2. POST diagnostic persists 1 Recommendation row
+    qlist = api_client.get(
+        f"/api/v1/learners/{learner_id}/diagnostic?mode=quick", headers=headers
+    ).json()["questions"]
+    diag_res = api_client.post(
+        f"/api/v1/learners/{learner_id}/diagnostic",
+        headers=headers,
+        json={
+            "mode": "quick",
+            "answers": [{"question_id": q["id"], "answer": "b"} for q in qlist],
+        },
+    )
+    assert diag_res.status_code == 200
+    assert _rec_count() == 1
+
+    # 3. Repeated GET learnpath after diagnostic does not create any new rows
+    lp3 = api_client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+    assert lp3.status_code == 200
+    assert lp3.json() == diag_res.json()["learnpath"]
+    assert _rec_count() == 1
+
+    # 4. POST assess/answer persists an updated Recommendation row
+    ans_res = api_client.post(
+        f"/api/v1/learners/{learner_id}/assess/answer",
+        headers=headers,
+        json={"question_id": "prog_basics_02", "answer": "5", "mode": "practice"},
+    )
+    assert ans_res.status_code == 200
+    assert _rec_count() == 2
+
+    # 5. Subsequent GET learnpath still performs zero writes
+    lp4 = api_client.get(f"/api/v1/learners/{learner_id}/learnpath", headers=headers)
+    assert lp4.status_code == 200
+    assert lp4.json() == ans_res.json()["learnpath"]
+    assert _rec_count() == 2
+
+
+def test_diagnostic_repeat_detection_and_consecutive_correct_protection(
+    api_client: TestClient, seeded_session: Session
+) -> None:
+    learner_id, headers = _create_learner(api_client)
+    qlist = api_client.get(
+        f"/api/v1/learners/{learner_id}/diagnostic?mode=quick", headers=headers
+    ).json()["questions"]
+    assert len(qlist) == 12
+
+    # 1. First diagnostic submission (all correct): is_repeat=False and consecutive_correct=0
+    res1 = api_client.post(
+        f"/api/v1/learners/{learner_id}/diagnostic",
+        headers=headers,
+        json={
+            "mode": "quick",
+            "answers": [{"question_id": q["id"], "answer": "a"} for q in qlist],
+        },
+    )
+    assert res1.status_code == 200
+
+    first_attempts = list(
+        seeded_session.scalars(
+            select(Attempt)
+            .where(Attempt.learner_id == learner_id)
+            .order_by(Attempt.created_at.asc())
+        )
+    )
+    assert len(first_attempts) == 12
+    assert all(att.is_repeat is False for att in first_attempts)
+    assert all(att.submitted_answer_json.get("is_repeat") is False for att in first_attempts)
+
+    c0 = seeded_session.scalar(
+        select(Concept).where(Concept.slug == qlist[0]["concept_id"])
+    )
+    assert c0 is not None
+    ms0 = seeded_session.scalar(
+        select(MasteryState).where(
+            MasteryState.learner_id == learner_id,
+            MasteryState.concept_id == c0.id,
+        )
+    )
+    assert ms0 is not None
+    assert ms0.consecutive_correct == 0
+
+    # Set a persistent gap below mastered_at and retake diagnostic 3 times correctly;
+    # consecutive_correct must stay 0 and never falsely clear the persistent gap via streak.
+    ms0.mastery_score = 0.25
+    ms0.is_persistent_gap = True
+    ms0.target_difficulty = "easy"
+    seeded_session.commit()
+
+    # 2. Subsequent diagnostic submission with same questions: is_repeat=True
+    res2 = api_client.post(
+        f"/api/v1/learners/{learner_id}/diagnostic",
+        headers=headers,
+        json={
+            "mode": "quick",
+            "answers": [{"question_id": q["id"], "answer": "a"} for q in qlist],
+        },
+    )
+    assert res2.status_code == 200
+
+    all_attempts = list(
+        seeded_session.scalars(
+            select(Attempt)
+            .where(Attempt.learner_id == learner_id)
+            .order_by(Attempt.created_at.asc())
+        )
+    )
+    assert len(all_attempts) == 24
+    retake_attempts = all_attempts[12:]
+    assert all(att.is_repeat is True for att in retake_attempts)
+    assert all(att.submitted_answer_json.get("is_repeat") is True for att in retake_attempts)
+
+    seeded_session.refresh(ms0)
+    assert ms0.consecutive_correct == 0
+
+    # 3. Three consecutive non-repeat correct practice answers still promote difficulty
+    # (res2 left prog_basics at medium; 3 non-repeat practice answers promote medium -> hard)
+    p1 = api_client.post(
+        f"/api/v1/learners/{learner_id}/assess/answer",
+        headers=headers,
+        json={"question_id": "prog_basics_02", "answer": "5", "mode": "practice"},
+    )
+    p2 = api_client.post(
+        f"/api/v1/learners/{learner_id}/assess/answer",
+        headers=headers,
+        json={"question_id": "prog_basics_03", "answer": "a", "mode": "practice"},
+    )
+    p3 = api_client.post(
+        f"/api/v1/learners/{learner_id}/assess/answer",
+        headers=headers,
+        json={"question_id": "prog_basics_04", "answer": "const", "mode": "practice"},
+    )
+    assert p1.status_code == 200
+    assert p1.json()["target_difficulty"] == "medium"
+    assert p2.status_code == 200
+    assert p3.status_code == 200
+    assert p3.json()["target_difficulty"] == "hard"

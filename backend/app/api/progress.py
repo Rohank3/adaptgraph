@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from sqlalchemy import select
 
 from app.api.deps import AuthenticatedLearner, DbSession, EngineDep, LLMDep
-from app.api.services import build_and_persist_learnpath
+from app.api.services import compute_learnpath
 from app.models.course import Concept, CourseOutcome
 from app.models.learner import Attempt
 from app.schemas.assessment import (
@@ -30,9 +30,7 @@ def get_learnpath(
     engine: EngineDep,
     llm: LLMDep,
 ) -> LearnpathResponse:
-    learnpath = build_and_persist_learnpath(db, learner, engine, llm)
-    db.commit()
-    return learnpath
+    return compute_learnpath(db, learner, engine, llm)
 
 
 @router.get("/progress", response_model=ProgressResponse)
