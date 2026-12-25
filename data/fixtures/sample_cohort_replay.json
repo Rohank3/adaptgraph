@@ -1,0 +1,77 @@
+{
+  "course_slug": "ds",
+  "attempts": [
+    {
+      "learner_id": "sample_a",
+      "concept_id": "prog_basics",
+      "difficulty": "easy",
+      "is_correct": true,
+      "skipped": false,
+      "mode": "diagnostic_quick",
+      "timestamp": "2026-12-25T10:00:00Z"
+    },
+    {
+      "learner_id": "sample_b",
+      "concept_id": "prog_basics",
+      "difficulty": "easy",
+      "is_correct": true,
+      "skipped": false,
+      "mode": "diagnostic_quick",
+      "timestamp": "2026-12-25T10:01:00Z"
+    },
+    {
+      "learner_id": "sample_a",
+      "concept_id": "recursion",
+      "difficulty": "medium",
+      "is_correct": false,
+      "skipped": false,
+      "mode": "practice",
+      "timestamp": "2026-12-25T10:02:00Z"
+    },
+    {
+      "learner_id": "sample_b",
+      "concept_id": "graphs_representations",
+      "difficulty": "medium",
+      "is_correct": false,
+      "skipped": true,
+      "mode": "diagnostic_quick",
+      "timestamp": "2026-12-25T10:03:00Z"
+    },
+    {
+      "learner_id": "sample_a",
+      "concept_id": "recursion",
+      "difficulty": "easy",
+      "is_correct": false,
+      "skipped": false,
+      "mode": "practice",
+      "timestamp": "2026-12-25T10:04:00Z"
+    },
+    {
+      "learner_id": "sample_b",
+      "concept_id": "graphs_representations",
+      "difficulty": "easy",
+      "is_correct": true,
+      "skipped": false,
+      "mode": "practice",
+      "timestamp": "2026-12-25T10:05:00Z"
+    },
+    {
+      "learner_id": "sample_a",
+      "concept_id": "recursion",
+      "difficulty": "medium",
+      "is_correct": true,
+      "skipped": false,
+      "mode": "reassess",
+      "timestamp": "2026-12-25T10:06:00Z"
+    },
+    {
+      "learner_id": "sample_b",
+      "concept_id": "graph_traversals_bfs_dfs",
+      "difficulty": "medium",
+      "is_correct": false,
+      "skipped": false,
+      "mode": "practice",
+      "timestamp": "2026-12-25T10:07:00Z"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "course_slug": "ds",
+  "attempts": [
+    {
+      "concept_id": "prog_basics",
+      "difficulty": "easy",
+      "is_correct": true,
+      "skipped": false,
+      "mode": "diagnostic_quick",
+      "timestamp": "2026-12-25T10:00:00Z"
+    },
+    {
+      "concept_id": "arrays_indexing",
+      "difficulty": "medium",
+      "is_correct": false,
+      "skipped": true,
+      "mode": "diagnostic_quick",
+      "timestamp": "2026-12-25T10:01:00Z"
+    },
+    {
+      "concept_id": "arrays_indexing",
+      "difficulty": "medium",
+      "is_correct": false,
+      "skipped": false,
+      "mode": "practice",
+      "timestamp": "2026-12-25T10:02:00Z"
+    },
+    {
+      "concept_id": "arrays_indexing",
+      "difficulty": "easy",
+      "is_correct": false,
+      "skipped": false,
+      "mode": "practice",
+      "timestamp": "2026-12-25T10:03:00Z"
+    },
+    {
+      "concept_id": "arrays_indexing",
+      "difficulty": "medium",
+      "is_correct": true,
+      "skipped": false,
+      "mode": "reassess",
+      "timestamp": "2026-12-25T10:04:00Z"
+    },
+    {
+      "concept_id": "arrays_indexing",
+      "difficulty": "medium",
+      "is_correct": true,
+      "skipped": false,
+      "mode": "reassess",
+      "timestamp": "2026-12-25T10:05:00Z"
+    }
+  ]
+}
