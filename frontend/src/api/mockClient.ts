@@ -2,6 +2,7 @@ import {
   MOCK_DS_COURSE,
   MOCK_DS_EDGES,
   MOCK_DS_NODES,
+  MOCK_PRACTICE_EXTRAS,
   MOCK_QUESTION_BANK,
   MOCK_QUICK_CONCEPT_IDS,
   type MockQuestionEntry,
@@ -38,21 +39,53 @@ interface MockLearnerState {
   token: string;
   concepts: Record<string, ConceptMastery>;
   series: ProgressSeriesPoint[];
+  seenQuestionIds: string[];
+  practiceHistory: Record<string, boolean[]>;
+  streaks: Record<string, { correct: number; wrong: number }>;
 }
 
 const MOCK_LEARNERS_STORAGE_KEY = "adaptgraph.mock_learner_states";
 const mockLearners = new Map<string, MockLearnerState>();
+const ALL_MOCK_QUESTIONS: MockQuestionEntry[] = [...MOCK_QUESTION_BANK, ...MOCK_PRACTICE_EXTRAS];
+
+function normalizeMockState(entry: Partial<MockLearnerState>): MockLearnerState | null {
+  if (
+    typeof entry.learnerId !== "string" ||
+    typeof entry.concepts !== "object" ||
+    entry.concepts === null
+  ) {
+    return null;
+  }
+  return {
+    learnerId: entry.learnerId,
+    name: typeof entry.name === "string" ? entry.name : "Local Mock Learner",
+    courseSlug: typeof entry.courseSlug === "string" ? entry.courseSlug : "ds",
+    targetDate: typeof entry.targetDate === "string" ? entry.targetDate : null,
+    token: typeof entry.token === "string" ? entry.token : "",
+    concepts: entry.concepts,
+    series: Array.isArray(entry.series) ? entry.series : [],
+    seenQuestionIds: Array.isArray(entry.seenQuestionIds)
+      ? entry.seenQuestionIds.filter((id): id is string => typeof id === "string")
+      : [],
+    practiceHistory:
+      typeof entry.practiceHistory === "object" && entry.practiceHistory !== null
+        ? entry.practiceHistory
+        : {},
+    streaks:
+      typeof entry.streaks === "object" && entry.streaks !== null ? entry.streaks : {},
+  };
+}
 
 function loadPersistedMockLearner(learnerId: string): MockLearnerState | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(MOCK_LEARNERS_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, MockLearnerState>;
-    const entry = parsed[learnerId];
-    if (entry && typeof entry.learnerId === "string" && typeof entry.concepts === "object") {
-      mockLearners.set(learnerId, entry);
-      return entry;
+    const parsed = JSON.parse(raw) as Record<string, Partial<MockLearnerState>>;
+    const normalized = parsed[learnerId] ? normalizeMockState(parsed[learnerId]) : null;
+    if (normalized) {
+      mockLearners.set(learnerId, normalized);
+      return normalized;
     }
   } catch {
     // Ignore storage denial or malformed JSON.
@@ -93,6 +126,16 @@ function difficultyFromMastery(score: number): Difficulty {
   if (score < 0.5) return "easy";
   if (score < 0.8) return "medium";
   return "hard";
+}
+
+function promoteDifficulty(current: Difficulty): Difficulty {
+  if (current === "easy") return "medium";
+  return "hard";
+}
+
+function demoteDifficulty(current: Difficulty): Difficulty {
+  if (current === "hard") return "medium";
+  return "easy";
 }
 
 function normalizeAnswer(value: string): string {
@@ -327,6 +370,9 @@ function getOrSeedMockLearner(learnerId: string, token: string): MockLearnerStat
     token,
     concepts,
     series: [],
+    seenQuestionIds: [],
+    practiceHistory: {},
+    streaks: {},
   };
   persistMockLearner(created);
   return created;
@@ -376,6 +422,9 @@ export const mockApi = {
       token,
       concepts,
       series: [],
+      seenQuestionIds: [],
+      practiceHistory: {},
+      streaks: {},
     };
     persistMockLearner(created);
     return {
@@ -411,8 +460,11 @@ export const mockApi = {
     const results: DiagnosticResultItem[] = [];
 
     for (const item of payload.answers) {
-      const entry = MOCK_QUESTION_BANK.find((e) => e.question.id === item.question_id);
+      const entry = ALL_MOCK_QUESTIONS.find((e) => e.question.id === item.question_id);
       if (!entry) continue;
+      if (!state.seenQuestionIds.includes(item.question_id)) {
+        state.seenQuestionIds.push(item.question_id);
+      }
       const conceptId = entry.question.concept_id;
       const prev = state.concepts[conceptId] ?? {
         mastery_score: MOCK_DS_COURSE.bkt_defaults.p_init,
@@ -477,15 +529,24 @@ export const mockApi = {
     mode: PracticeMode,
   ): Promise<PracticeNextResponse> {
     const state = getOrSeedMockLearner(learnerId, token);
-    const entry =
-      MOCK_QUESTION_BANK.find((e) => e.question.concept_id === conceptSlug) ??
-      MOCK_QUESTION_BANK[0];
+    const matching = ALL_MOCK_QUESTIONS.filter((e) => e.question.concept_id === conceptSlug);
+    const pool = matching.length > 0 ? matching : [MOCK_QUESTION_BANK[0]];
+    const unseen = pool.filter((e) => !state.seenQuestionIds.includes(e.question.id));
+    const chosen =
+      unseen.find((e) =>
+        mode === "reassess" ? e.question.difficulty === "medium" : true,
+      ) ??
+      unseen[0] ??
+      pool[0];
+    const isRepeat = unseen.length === 0;
     const concept = state.concepts[conceptSlug];
+
     return {
-      question: entry.question,
+      question: chosen.question,
       mode,
-      is_repeat: (concept?.attempt_count ?? 0) > 0,
-      target_difficulty: concept?.target_difficulty ?? "easy",
+      is_repeat: isRepeat,
+      target_difficulty:
+        mode === "reassess" ? "medium" : (concept?.target_difficulty ?? "easy"),
     };
   },
 
@@ -496,8 +557,11 @@ export const mockApi = {
   ): Promise<AssessAnswerResponse> {
     const state = getOrSeedMockLearner(learnerId, token);
     const entry =
-      MOCK_QUESTION_BANK.find((e) => e.question.id === payload.question_id) ??
+      ALL_MOCK_QUESTIONS.find((e) => e.question.id === payload.question_id) ??
       MOCK_QUESTION_BANK[0];
+    if (!state.seenQuestionIds.includes(entry.question.id)) {
+      state.seenQuestionIds.push(entry.question.id);
+    }
     const conceptId = entry.question.concept_id;
     const prev = state.concepts[conceptId] ?? {
       mastery_score: MOCK_DS_COURSE.bkt_defaults.p_init,
@@ -511,24 +575,64 @@ export const mockApi = {
       prev.status === "inferred" ? clamp(prev.mastery_score, 0.1, 0.85) : prev.mastery_score;
     const isCorrect = gradeEntry(entry, payload.answer);
     const nextScore = updateBkt(prior, isCorrect, false);
-    const misses = Math.min(5, prev.recent_misses_last_5 + (isCorrect ? 0 : 1));
-    const persistent = nextScore < 0.8 && misses >= 2;
-    const newDifficulty = difficultyFromMastery(nextScore);
+
+    const history = [...(state.practiceHistory[conceptId] ?? []), isCorrect].slice(-5);
+    state.practiceHistory[conceptId] = history;
+    const missesLast5 = history.filter((ok) => !ok).length;
+
+    const prevStreak = state.streaks[conceptId] ?? { correct: 0, wrong: 0 };
+    const nextCorrectStreak = isCorrect
+      ? payload.is_repeat
+        ? prevStreak.correct
+        : prevStreak.correct + 1
+      : 0;
+    const nextWrongStreak = isCorrect ? 0 : prevStreak.wrong + 1;
+
+    let nextDifficulty = prev.target_difficulty;
+    let finalCorrectStreak = nextCorrectStreak;
+    let finalWrongStreak = nextWrongStreak;
+    let shouldRevisitPrereq = false;
+
+    if (nextCorrectStreak >= 3) {
+      nextDifficulty = promoteDifficulty(nextDifficulty);
+      finalCorrectStreak = 0;
+    } else if (nextWrongStreak >= 2) {
+      nextDifficulty = demoteDifficulty(nextDifficulty);
+      finalWrongStreak = 0;
+      shouldRevisitPrereq = prereqsFor(conceptId).some(
+        (p) => (state.concepts[p]?.mastery_score ?? 0.3) < MOCK_DS_COURSE.thresholds.weak_below,
+      );
+    }
+
+    state.streaks[conceptId] = { correct: finalCorrectStreak, wrong: finalWrongStreak };
+
+    let isPersistent = missesLast5 >= 2 || nextWrongStreak >= 2;
+    if (
+      nextScore >= MOCK_DS_COURSE.thresholds.mastered_at ||
+      nextCorrectStreak >= 3 ||
+      (payload.mode === "reassess" && nextCorrectStreak >= 2)
+    ) {
+      isPersistent = false;
+    }
 
     state.concepts[conceptId] = {
       mastery_score: nextScore,
       status: "observed",
-      target_difficulty: newDifficulty,
-      is_persistent_gap: persistent,
-      recent_misses_last_5: misses,
+      target_difficulty: nextDifficulty,
+      is_persistent_gap: isPersistent,
+      recent_misses_last_5: missesLast5,
       attempt_count: prev.attempt_count + 1,
     };
 
-    persistMockLearner(state);
+    state.series.push({
+      timestamp: new Date().toISOString(),
+      concept_id: conceptId,
+      bkt_after: nextScore,
+      mode: payload.mode,
+      is_correct: isCorrect,
+    });
 
-    const weakPrereq = prereqsFor(conceptId).some(
-      (p) => (state.concepts[p]?.mastery_score ?? 0.3) < MOCK_DS_COURSE.thresholds.weak_below,
-    );
+    persistMockLearner(state);
 
     return {
       is_correct: isCorrect,
@@ -536,9 +640,9 @@ export const mockApi = {
       concept_id: conceptId,
       bkt_before: prior,
       bkt_after: nextScore,
-      target_difficulty: newDifficulty,
-      is_persistent_gap: persistent,
-      should_revisit_prereq: !isCorrect && weakPrereq,
+      target_difficulty: nextDifficulty,
+      is_persistent_gap: isPersistent,
+      should_revisit_prereq: shouldRevisitPrereq,
       learnpath: buildLearnPath(state),
     };
   },

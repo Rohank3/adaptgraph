@@ -1,0 +1,232 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setMockModeEnabled } from "../src/api/client";
+import { SessionProvider } from "../src/api/session";
+import { MOCK_DS_EDGES, MOCK_DS_NODES } from "../src/api/mockData";
+import { DashboardView } from "../src/features/profile/DashboardView";
+
+function seedStoredLearner() {
+  window.localStorage.setItem(
+    "adaptgraph.learner_sessions",
+    JSON.stringify([
+      {
+        learner_id: "learner-dash-1",
+        name: "Nilanjan",
+        email: "nilanjan@example.edu",
+        course_slug: "ds",
+        target_date: "2027-02-20",
+        session_token: "tok-dash-1",
+        created_at: "2026-12-25T10:00:00Z",
+      },
+    ]),
+  );
+  window.localStorage.setItem("adaptgraph.active_learner_id", "learner-dash-1");
+}
+
+describe("DashboardView", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    setMockModeEnabled(false);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders Observed vs Inferred counts, CO Readiness coverage, and Learning Path cards", async () => {
+    seedStoredLearner();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            json: async () => ({
+              status: "ok",
+              version: "0.1.0",
+              llm_provider: "none",
+              database: "sqlite",
+            }),
+          };
+        }
+        if (url.includes("/profile")) {
+          return {
+            ok: true,
+            json: async () => ({
+              learner_id: "learner-dash-1",
+              name: "Nilanjan",
+              course_slug: "ds",
+              concepts: {
+                arrays_indexing: {
+                  mastery_score: 0.31,
+                  status: "observed",
+                  target_difficulty: "easy",
+                  is_persistent_gap: true,
+                  recent_misses_last_5: 2,
+                  attempt_count: 3,
+                },
+                binary_search: {
+                  mastery_score: 0.44,
+                  status: "inferred",
+                  target_difficulty: "easy",
+                  is_persistent_gap: false,
+                  recent_misses_last_5: 0,
+                  attempt_count: 0,
+                },
+              },
+              summary: {
+                observed_count: 12,
+                inferred_count: 8,
+                mastered_count: 4,
+                persistent_gap_count: 1,
+              },
+              co_readiness: [
+                { code: "CO1", observed_mean: 0.72, observed_count: 3, total_count: 4 },
+                { code: "CO6", observed_mean: null, observed_count: 0, total_count: 2 },
+              ],
+            }),
+          };
+        }
+        if (url.includes("/learnpath")) {
+          return {
+            ok: true,
+            json: async () => ({
+              status: "active",
+              root_gaps: ["arrays_indexing"],
+              downstream_gaps: [{ concept_id: "binary_search", root_gaps: ["arrays_indexing"] }],
+              items: [
+                {
+                  concept_id: "arrays_indexing",
+                  bucket: "observed_root_gap",
+                  mastery_score: 0.31,
+                  status: "observed",
+                  target_difficulty: "easy",
+                  root_gaps: [],
+                  co_ids: ["CO1", "CO2"],
+                  rationale_text: "Arrays and Indexing sits at 31% mastery across 3 attempts.",
+                  rationale_source: "llm",
+                },
+              ],
+            }),
+          };
+        }
+        if (url.includes("/graph")) {
+          return {
+            ok: true,
+            json: async () => ({
+              course_slug: "ds",
+              nodes: MOCK_DS_NODES,
+              edges: MOCK_DS_EDGES,
+            }),
+          };
+        }
+        throw new Error(`Unexpected URL ${url}`);
+      }),
+    );
+
+    const onPracticeConcept = vi.fn();
+    render(
+      <SessionProvider>
+        <DashboardView onStartDiagnostic={vi.fn()} onPracticeConcept={onPracticeConcept} />
+      </SessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Nilanjan's DS Mastery Dashboard/i)).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Observed Concepts")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("8")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
+    expect(screen.getByText("1")).toBeInTheDocument();
+
+    expect(screen.getByText("Coverage: 3/4 observed")).toBeInTheDocument();
+    expect(screen.getByText("72%")).toBeInTheDocument();
+    expect(screen.getByText("Coverage: 0/2 observed")).toBeInTheDocument();
+    expect(screen.getByText("Not observed")).toBeInTheDocument();
+
+    expect(screen.getByText("Observed Root Gap")).toBeInTheDocument();
+    expect(screen.getByText("LLM-phrased")).toBeInTheDocument();
+    expect(
+      screen.getByText("Arrays and Indexing sits at 31% mastery across 3 attempts."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start Next Topic" }));
+    expect(onPracticeConcept).toHaveBeenCalledWith("arrays_indexing");
+  });
+
+  it("displays all_mastered state when all 20 concepts are observed at >= 80%", async () => {
+    seedStoredLearner();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            json: async () => ({
+              status: "ok",
+              version: "0.1.0",
+              llm_provider: "none",
+              database: "sqlite",
+            }),
+          };
+        }
+        if (url.includes("/profile")) {
+          return {
+            ok: true,
+            json: async () => ({
+              learner_id: "learner-dash-1",
+              name: "Nilanjan",
+              course_slug: "ds",
+              concepts: {},
+              summary: {
+                observed_count: 20,
+                inferred_count: 0,
+                mastered_count: 20,
+                persistent_gap_count: 0,
+              },
+              co_readiness: [],
+            }),
+          };
+        }
+        if (url.includes("/learnpath")) {
+          return {
+            ok: true,
+            json: async () => ({
+              status: "all_mastered",
+              root_gaps: [],
+              downstream_gaps: [],
+              items: [],
+            }),
+          };
+        }
+        if (url.includes("/graph")) {
+          return {
+            ok: true,
+            json: async () => ({
+              course_slug: "ds",
+              nodes: MOCK_DS_NODES,
+              edges: MOCK_DS_EDGES,
+            }),
+          };
+        }
+        throw new Error(`Unexpected URL ${url}`);
+      }),
+    );
+
+    render(
+      <SessionProvider>
+        <DashboardView onStartDiagnostic={vi.fn()} onPracticeConcept={vi.fn()} />
+      </SessionProvider>,
+    );
+    await act(async () => {});
+
+    await waitFor(() => {
+      expect(screen.getByText("All 20 DS Concepts Mastered")).toBeInTheDocument();
+    });
+  });
+});
+
