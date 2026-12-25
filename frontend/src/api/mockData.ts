@@ -287,10 +287,10 @@ export const MOCK_QUICK_CONCEPT_IDS: readonly string[] = [
   "complexity_basics",
   "linked_lists",
   "binary_search",
-  "sorting_basics",
   "stacks_queues",
   "hashing",
   "trees_binary",
+  "heaps_priority_queues",
   "graph_traversals_bfs_dfs",
 ];
 

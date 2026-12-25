@@ -5,6 +5,7 @@ export interface SessionContextValue {
   sessions: StoredLearnerSession[];
   activeSession: StoredLearnerSession | null;
   addSession: (session: StoredLearnerSession) => void;
+  saveSession: (session: StoredLearnerSession, options?: { activate?: boolean }) => void;
   selectSession: (learnerId: string) => void;
   removeSession: (learnerId: string) => void;
   mockMode: boolean;
@@ -24,4 +25,3 @@ export function useSession(): SessionContextValue {
   }
   return ctx;
 }
-

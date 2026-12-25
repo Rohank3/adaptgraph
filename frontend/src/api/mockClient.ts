@@ -40,7 +40,39 @@ interface MockLearnerState {
   series: ProgressSeriesPoint[];
 }
 
+const MOCK_LEARNERS_STORAGE_KEY = "adaptgraph.mock_learner_states";
 const mockLearners = new Map<string, MockLearnerState>();
+
+function loadPersistedMockLearner(learnerId: string): MockLearnerState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(MOCK_LEARNERS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, MockLearnerState>;
+    const entry = parsed[learnerId];
+    if (entry && typeof entry.learnerId === "string" && typeof entry.concepts === "object") {
+      mockLearners.set(learnerId, entry);
+      return entry;
+    }
+  } catch {
+    // Ignore storage denial or malformed JSON.
+  }
+  return null;
+}
+
+function persistMockLearner(state: MockLearnerState): void {
+  mockLearners.set(state.learnerId, state);
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(MOCK_LEARNERS_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, MockLearnerState>) : {};
+    const next = typeof parsed === "object" && parsed !== null ? parsed : {};
+    next[state.learnerId] = state;
+    window.localStorage.setItem(MOCK_LEARNERS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Keep in-memory state when storage is unavailable.
+  }
+}
 
 function clamp(val: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, val));
@@ -86,6 +118,31 @@ function prereqsFor(conceptId: string): string[] {
 
 function downstreamCountFor(conceptId: string): number {
   return MOCK_DS_EDGES.filter((e) => e.prereq_id === conceptId).length;
+}
+
+function traceRootGaps(
+  conceptId: string,
+  isWeak: (id: string) => boolean,
+  visited = new Set<string>(),
+): string[] {
+  const directWeak = prereqsFor(conceptId).filter(isWeak);
+  if (directWeak.length === 0) {
+    return [];
+  }
+  const roots = new Set<string>();
+  for (const prereqId of directWeak) {
+    if (visited.has(prereqId)) continue;
+    visited.add(prereqId);
+    const upstreamWeak = prereqsFor(prereqId).filter(isWeak);
+    if (upstreamWeak.length === 0) {
+      roots.add(prereqId);
+    } else {
+      for (const rootId of traceRootGaps(prereqId, isWeak, visited)) {
+        roots.add(rootId);
+      }
+    }
+  }
+  return Array.from(roots).sort();
 }
 
 function computeInferredPriors(concepts: Record<string, ConceptMastery>): void {
@@ -168,14 +225,16 @@ function buildLearnPath(state: MockLearnerState): LearnPathResponse {
   const isWeak = (id: string) => (state.concepts[id]?.mastery_score ?? 0.3) < weakBelow;
   const rootGaps: string[] = [];
   const downstreamGaps: { concept_id: string; root_gaps: string[] }[] = [];
+  const tracedRootsByConcept = new Map<string, string[]>();
 
   for (const node of MOCK_DS_NODES) {
     if (!isWeak(node.concept_id)) continue;
-    const directWeakPrereqs = prereqsFor(node.concept_id).filter(isWeak);
-    if (directWeakPrereqs.length === 0) {
+    const tracedRoots = traceRootGaps(node.concept_id, isWeak);
+    if (tracedRoots.length === 0) {
       rootGaps.push(node.concept_id);
     } else {
-      downstreamGaps.push({ concept_id: node.concept_id, root_gaps: directWeakPrereqs });
+      tracedRootsByConcept.set(node.concept_id, tracedRoots);
+      downstreamGaps.push({ concept_id: node.concept_id, root_gaps: tracedRoots });
     }
   }
 
@@ -202,7 +261,7 @@ function buildLearnPath(state: MockLearnerState): LearnPathResponse {
     }
     if (!bucket) continue;
 
-    const itemRoots = downstreamGaps.find((d) => d.concept_id === node.concept_id)?.root_gaps ?? [];
+    const itemRoots = tracedRootsByConcept.get(node.concept_id) ?? [];
     const pct = Math.round(mastery.mastery_score * 100);
     candidates.push({
       concept_id: node.concept_id,
@@ -214,7 +273,7 @@ function buildLearnPath(state: MockLearnerState): LearnPathResponse {
       co_ids: node.co_ids,
       rationale_text:
         itemRoots.length > 0
-          ? `${node.title} is at ${pct}% mastery with upstream weak prerequisites (${itemRoots.join(", ")}).`
+          ? `${node.title} is at ${pct}% mastery with upstream root prerequisite gaps (${itemRoots.join(", ")}).`
           : `${node.title} sits at ${pct}% mastery across ${mastery.attempt_count} attempt(s) in ${node.co_ids.join(", ")}.`,
       rationale_source: "template",
     });
@@ -247,7 +306,7 @@ function buildLearnPath(state: MockLearnerState): LearnPathResponse {
 }
 
 function getOrSeedMockLearner(learnerId: string, token: string): MockLearnerState {
-  const existing = mockLearners.get(learnerId);
+  const existing = loadPersistedMockLearner(learnerId) ?? mockLearners.get(learnerId);
   if (existing) return existing;
   const concepts: Record<string, ConceptMastery> = {};
   for (const node of MOCK_DS_NODES) {
@@ -269,7 +328,7 @@ function getOrSeedMockLearner(learnerId: string, token: string): MockLearnerStat
     concepts,
     series: [],
   };
-  mockLearners.set(learnerId, created);
+  persistMockLearner(created);
   return created;
 }
 
@@ -309,7 +368,7 @@ export const mockApi = {
         attempt_count: 0,
       };
     }
-    mockLearners.set(learnerId, {
+    const created: MockLearnerState = {
       learnerId,
       name: payload.name.trim(),
       courseSlug: payload.course_slug,
@@ -317,7 +376,8 @@ export const mockApi = {
       token,
       concepts,
       series: [],
-    });
+    };
+    persistMockLearner(created);
     return {
       learner_id: learnerId,
       name: payload.name.trim(),
@@ -401,6 +461,8 @@ export const mockApi = {
       computeInferredPriors(state.concepts);
     }
 
+    persistMockLearner(state);
+
     return {
       profile: buildProfile(state),
       results,
@@ -462,6 +524,8 @@ export const mockApi = {
       attempt_count: prev.attempt_count + 1,
     };
 
+    persistMockLearner(state);
+
     const weakPrereq = prereqsFor(conceptId).some(
       (p) => (state.concepts[p]?.mastery_score ?? 0.3) < MOCK_DS_COURSE.thresholds.weak_below,
     );
@@ -493,4 +557,3 @@ export const mockApi = {
     };
   },
 };
-

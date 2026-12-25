@@ -4,9 +4,11 @@ import {
   createLearner,
   fetchDiagnosticQuestions,
   fetchLearnerProfile,
+  isMockModeEnabled,
   setMockModeEnabled,
   submitDiagnostic,
 } from "../src/api/client";
+import { MOCK_DS_NODES, MOCK_QUICK_CONCEPT_IDS } from "../src/api/mockData";
 
 describe("Typed API client", () => {
   beforeEach(() => {
@@ -61,7 +63,14 @@ describe("Typed API client", () => {
     ).rejects.toBeInstanceOf(ApiError);
   });
 
-  it("runs full mock flow when mock mode is enabled", async () => {
+  it("covers all 7 tiers (0..6) in Quick Diagnostic and traces recursive root gaps", async () => {
+    const tiers = new Set(
+      MOCK_QUICK_CONCEPT_IDS.map(
+        (id) => MOCK_DS_NODES.find((n) => n.concept_id === id)?.tier,
+      ),
+    );
+    expect(tiers).toEqual(new Set([0, 1, 2, 3, 4, 5, 6]));
+
     setMockModeEnabled(true);
     const learner = await createLearner({
       name: "Nilanjan",
@@ -69,9 +78,6 @@ describe("Typed API client", () => {
       course_slug: "ds",
       target_date: "2027-02-20",
     });
-
-    expect(learner.learner_id).toBeTruthy();
-    expect(learner.session_token).toBeTruthy();
 
     const quick = await fetchDiagnosticQuestions(
       learner.learner_id,
@@ -83,18 +89,39 @@ describe("Typed API client", () => {
 
     const submitted = await submitDiagnostic(learner.learner_id, learner.session_token, {
       mode: "quick",
-      answers: quick.questions.map((q, idx) => ({
+      answers: quick.questions.map((q) => ({
         question_id: q.id,
-        answer: idx === 0 ? "7" : null,
-        skipped: idx !== 0,
+        answer: null,
+        skipped: true,
       })),
     });
 
     expect(submitted.profile.summary.observed_count).toBe(12);
     expect(submitted.profile.summary.inferred_count).toBe(8);
-    expect(submitted.results[0]?.is_correct).toBe(true);
-    expect(submitted.results[1]?.skipped).toBe(true);
-    expect(submitted.learnpath.items.length).toBeGreaterThan(0);
+    expect(submitted.learnpath.root_gaps).toEqual(["prog_basics"]);
+    const complexityDownstream = submitted.learnpath.downstream_gaps.find(
+      (d) => d.concept_id === "complexity_basics",
+    );
+    expect(complexityDownstream?.root_gaps).toEqual(["prog_basics"]);
+
+    const persistedProfile = await fetchLearnerProfile(
+      learner.learner_id,
+      learner.session_token,
+    );
+    expect(persistedProfile.summary.observed_count).toBe(12);
+  });
+
+  it("falls back to in-memory mock preference when localStorage throws", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Storage denied", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage denied", "SecurityError");
+    });
+
+    setMockModeEnabled(true);
+    expect(isMockModeEnabled()).toBe(true);
+    setMockModeEnabled(false);
+    expect(isMockModeEnabled()).toBe(false);
   });
 });
-

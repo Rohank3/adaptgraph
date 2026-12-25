@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError, createLearner } from "../../api/client";
 import { useSession } from "../../api/sessionContext";
 import type { StoredLearnerSession } from "../../api/types";
@@ -32,7 +32,8 @@ function validateEmail(value: string): string | undefined {
 }
 
 export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPanelProps) {
-  const { sessions, activeSession, addSession, selectSession, removeSession } = useSession();
+  const { sessions, activeSession, saveSession, selectSession, removeSession, mockMode } =
+    useSession();
 
   const headingId = useId();
   const nameId = useId();
@@ -46,6 +47,16 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
 
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const isMountedRef = useRef<boolean>(true);
+  const mockModeRef = useRef<boolean>(mockMode);
+  mockModeRef.current = mockMode;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -88,38 +99,56 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
       return;
     }
 
+    const requestMockMode = mockMode;
+    const trimmedEmail = email.trim();
     setSubmitting(true);
     try {
-      const response = await createLearner({
-        name: name.trim(),
-        email: email.trim(),
-        course_slug: "ds",
-        target_date: targetDate ? targetDate : null,
-      });
+      const response = await createLearner(
+        {
+          name: name.trim(),
+          email: trimmedEmail,
+          course_slug: "ds",
+          target_date: targetDate ? targetDate : null,
+        },
+        undefined,
+        { mockMode: requestMockMode },
+      );
       const session: StoredLearnerSession = {
         learner_id: response.learner_id,
         name: response.name,
-        email: email.trim(),
+        email: trimmedEmail,
         course_slug: response.course_slug,
         target_date: response.target_date,
         session_token: response.session_token,
         created_at: new Date().toISOString(),
+        backend_mode: requestMockMode ? "mock" : "live",
       };
-      addSession(session);
+      const shouldActivate = isMountedRef.current && mockModeRef.current === requestMockMode;
+      saveSession(session, { activate: shouldActivate });
+      if (!isMountedRef.current) {
+        return;
+      }
       setName("");
       setEmail("");
       setTargetDate("");
       setTouched({ name: false, email: false });
       setErrors({});
-      onCreated?.(session);
+      if (shouldActivate) {
+        onCreated?.(session);
+      }
     } catch (err: unknown) {
+      if (!isMountedRef.current) {
+        return;
+      }
       if (err instanceof ApiError) {
         setSubmitError(err.detail);
       } else {
         setSubmitError(err instanceof Error ? err.message : "Could not create learner profile.");
       }
     } finally {
-      setSubmitting(false);
+      if (isMountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -139,6 +168,12 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
           Passwordless local session for Data Structures (<span className="font-mono">ds</span>).
           Your browser stores the session token so you can switch profiles anytime.
         </p>
+        {mockMode ? (
+          <p className="mt-2 rounded border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
+            Mock API preview mode: profiles and mastery progress stay in browser storage and are
+            kept separate from live backend enrollments.
+          </p>
+        ) : null}
 
         <form onSubmit={handleSubmit} noValidate aria-labelledby={headingId} className="mt-5 space-y-5">
           <div className="space-y-1">
@@ -252,15 +287,18 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
         aria-label="Saved browser profiles"
         className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2"
       >
-        <h3 className="text-base font-semibold text-slate-900">Browser Profiles</h3>
+        <h3 className="text-base font-semibold text-slate-900">
+          Browser Profiles ({mockMode ? "Mock Preview" : "Live API"})
+        </h3>
         <p className="mt-1 text-xs text-slate-600">
-          Sessions created in this browser. Switching updates your active{" "}
+          Sessions created in this browser for the active backend mode. Switching updates your active{" "}
           <code className="rounded bg-slate-100 px-1 py-0.5">X-Learner-Token</code>.
         </p>
 
         {sessions.length === 0 ? (
           <p className="mt-4 rounded-md border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-            No profiles saved yet. Create one to run your diagnostic.
+            No {mockMode ? "mock preview" : "live"} profiles saved yet. Create one to run your
+            diagnostic.
           </p>
         ) : (
           <ul className="mt-4 space-y-2.5">

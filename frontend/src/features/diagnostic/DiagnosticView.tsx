@@ -21,32 +21,53 @@ interface DraftAnswer {
   skipped: boolean;
 }
 
+interface CompletedSubmission {
+  data: DiagnosticSubmitResponse;
+  isMockPreview: boolean;
+}
+
 export function DiagnosticView({
   onGoOnboarding,
   onCompleteToDashboard,
   onPracticeConcept,
 }: DiagnosticViewProps) {
-  const { activeSession } = useSession();
+  const { activeSession, mockMode } = useSession();
   const modeGroupId = useId();
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const requestGenRef = useRef<number>(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const [mode, setMode] = useState<DiagnosticMode>("quick");
-  const [stage, setStage] = useState<"setup" | "loading" | "quiz" | "review" | "results">("setup");
+  const [stage, setStage] = useState<
+    "setup" | "loading" | "empty" | "quiz" | "review" | "results"
+  >("setup");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, DraftAnswer>>({});
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submissionResult, setSubmissionResult] = useState<DiagnosticSubmitResponse | null>(null);
+  const [submissionResult, setSubmissionResult] = useState<CompletedSubmission | null>(null);
 
   useEffect(() => {
+    requestGenRef.current += 1;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
     setStage("setup");
     setQuestions([]);
     setCurrentIndex(0);
     setDrafts({});
     setError(null);
+    setSubmitting(false);
     setSubmissionResult(null);
-  }, [activeSession?.learner_id]);
+  }, [activeSession?.learner_id, mockMode]);
+
+  useEffect(() => {
+    return () => {
+      requestGenRef.current += 1;
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
+  }, []);
 
   if (!activeSession) {
     return (
@@ -67,6 +88,12 @@ export function DiagnosticView({
   }
 
   const startDiagnostic = async (selectedMode: DiagnosticMode) => {
+    const gen = ++requestGenRef.current;
+    const runMockMode = mockMode;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setError(null);
     setStage("loading");
     try {
@@ -74,14 +101,31 @@ export function DiagnosticView({
         activeSession.learner_id,
         activeSession.session_token,
         selectedMode,
+        controller.signal,
+        { mockMode: runMockMode },
       );
+      if (requestGenRef.current !== gen) return;
+      if (data.questions.length === 0) {
+        setQuestions([]);
+        setCurrentIndex(0);
+        setDrafts({});
+        setSubmissionResult(null);
+        setStage("empty");
+        return;
+      }
       setQuestions(data.questions);
       setCurrentIndex(0);
       setDrafts({});
       setSubmissionResult(null);
       setStage("quiz");
-      queueMicrotask(() => stepHeadingRef.current?.focus());
+      queueMicrotask(() => {
+        if (requestGenRef.current === gen) {
+          stepHeadingRef.current?.focus();
+        }
+      });
     } catch (err: unknown) {
+      if (requestGenRef.current !== gen) return;
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError({
         message: err instanceof ApiError ? err.detail : "Could not load diagnostic questions.",
         code: err instanceof ApiError ? err.code : undefined,
@@ -129,6 +173,12 @@ export function DiagnosticView({
   const unansweredCount = questions.length - answeredCount - skippedCount;
 
   const handleSubmitAll = async () => {
+    const gen = ++requestGenRef.current;
+    const runMockMode = mockMode;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setError(null);
     setSubmitting(true);
     try {
@@ -144,21 +194,55 @@ export function DiagnosticView({
         activeSession.learner_id,
         activeSession.session_token,
         { mode, answers: payloadAnswers },
+        controller.signal,
+        { mockMode: runMockMode },
       );
-      setSubmissionResult(result);
+      if (requestGenRef.current !== gen) return;
+      setSubmissionResult({ data: result, isMockPreview: runMockMode });
       setStage("results");
     } catch (err: unknown) {
+      if (requestGenRef.current !== gen) return;
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError({
         message: err instanceof ApiError ? err.detail : "Failed to submit diagnostic answers.",
         code: err instanceof ApiError ? err.code : undefined,
       });
     } finally {
-      setSubmitting(false);
+      if (requestGenRef.current === gen) {
+        setSubmitting(false);
+      }
     }
   };
 
   if (stage === "loading") {
     return <LoadingSkeleton label="Loading diagnostic questions..." />;
+  }
+
+  if (stage === "empty") {
+    return (
+      <EmptyState
+        title="No diagnostic questions returned"
+        description="The backend returned an empty question list for this diagnostic mode. Retry loading or return to mode selection."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => startDiagnostic(mode)}
+              className="min-h-10 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => setStage("setup")}
+              className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            >
+              Back to Mode Setup
+            </button>
+          </div>
+        }
+      />
+    );
   }
 
   if (stage === "setup") {
@@ -420,25 +504,33 @@ export function DiagnosticView({
   }
 
   if (stage === "results" && submissionResult) {
-    const correctCount = submissionResult.results.filter((r) => r.is_correct).length;
-    const skippedResultCount = submissionResult.results.filter((r) => r.skipped).length;
-    const firstRecommended = submissionResult.learnpath.items[0]?.concept_id;
+    const { data: resultData, isMockPreview } = submissionResult;
+    const correctCount = resultData.results.filter((r) => r.is_correct).length;
+    const skippedResultCount = resultData.results.filter((r) => r.skipped).length;
+    const firstRecommended = resultData.learnpath.items[0]?.concept_id;
 
     return (
       <section className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
-            <h2 className="text-xl font-semibold text-slate-900">Diagnostic Complete</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold text-slate-900">Diagnostic Complete</h2>
+              {isMockPreview ? (
+                <span className="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-900">
+                  Local Mock Preview
+                </span>
+              ) : null}
+            </div>
             <p className="mt-1 text-sm text-slate-600">
-              {correctCount} of {submissionResult.results.length} correct · {skippedResultCount}{" "}
-              skipped · {submissionResult.profile.summary.observed_count} concepts Observed,{" "}
-              {submissionResult.profile.summary.inferred_count} Inferred.
+              {correctCount} of {resultData.results.length} correct · {skippedResultCount}{" "}
+              skipped · {resultData.profile.summary.observed_count} concepts Observed,{" "}
+              {resultData.profile.summary.inferred_count} Inferred.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onCompleteToDashboard(submissionResult)}
+              onClick={() => onCompleteToDashboard(resultData)}
               className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             >
               View Dashboard
@@ -455,11 +547,11 @@ export function DiagnosticView({
           </div>
         </div>
 
-        {submissionResult.learnpath.root_gaps.length > 0 ? (
+        {resultData.learnpath.root_gaps.length > 0 ? (
           <div className="rounded-md border border-amber-300 bg-amber-50 p-4">
             <h3 className="text-sm font-semibold text-amber-950">Identified Root Prerequisite Gaps</h3>
             <div className="mt-2 flex flex-wrap gap-2">
-              {submissionResult.learnpath.root_gaps.map((gap) => (
+              {resultData.learnpath.root_gaps.map((gap) => (
                 <span
                   key={gap}
                   className="rounded bg-white px-2.5 py-1 font-mono text-xs font-semibold text-amber-950 shadow-2xs"
@@ -474,7 +566,7 @@ export function DiagnosticView({
         <div className="space-y-3">
           <h3 className="text-base font-semibold text-slate-900">Item Breakdown</h3>
           <ul className="space-y-3">
-            {submissionResult.results.map((item) => (
+            {resultData.results.map((item) => (
               <li
                 key={item.question_id}
                 className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm"

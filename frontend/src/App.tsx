@@ -18,12 +18,34 @@ function navFromPathname(pathname: string): { nav: NavId; practiceSlug?: string 
   return { nav: "dashboard" };
 }
 
+interface ScopedDiagnosticSummary {
+  learnerId: string;
+  backendMode: "live" | "mock";
+  result: DiagnosticSubmitResponse;
+}
+
 function AppContent() {
-  const { activeSession } = useSession();
+  const { activeSession, mockMode } = useSession();
   const [route, setRoute] = useState<{ nav: NavId; practiceSlug?: string }>(() =>
     navFromPathname(typeof window !== "undefined" ? window.location.pathname : "/"),
   );
-  const [lastDiagnostic, setLastDiagnostic] = useState<DiagnosticSubmitResponse | null>(null);
+  const [lastDiagnostic, setLastDiagnostic] = useState<ScopedDiagnosticSummary | null>(null);
+
+  const currentBackendMode: "live" | "mock" = mockMode ? "mock" : "live";
+
+  const scopedDiagnostic =
+    activeSession &&
+    lastDiagnostic &&
+    lastDiagnostic.learnerId === activeSession.learner_id &&
+    lastDiagnostic.backendMode === currentBackendMode
+      ? lastDiagnostic.result
+      : null;
+
+  useEffect(() => {
+    if (!activeSession) {
+      setLastDiagnostic(null);
+    }
+  }, [activeSession]);
 
   const navigate = useCallback((nav: NavId, practiceSlug?: string) => {
     const item = NAV_ITEMS.find((entry) => entry.id === nav) ?? NAV_ITEMS[0];
@@ -65,8 +87,8 @@ function AppContent() {
                   </h2>
                   <p className="mt-1 text-sm text-slate-600">
                     Course: <span className="font-mono font-medium">{activeSession.course_slug}</span>
-                    {lastDiagnostic
-                      ? ` · Observed: ${lastDiagnostic.profile.summary.observed_count}, Inferred: ${lastDiagnostic.profile.summary.inferred_count}`
+                    {scopedDiagnostic
+                      ? ` · Observed: ${scopedDiagnostic.profile.summary.observed_count}, Inferred: ${scopedDiagnostic.profile.summary.inferred_count}`
                       : " · Ready for Quick or Full Diagnostic."}
                   </p>
                 </div>
@@ -76,12 +98,12 @@ function AppContent() {
                     onClick={() => navigate("diagnostic")}
                     className="min-h-10 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                   >
-                    {lastDiagnostic ? "Retake Diagnostic" : "Start Diagnostic"}
+                    {scopedDiagnostic ? "Retake Diagnostic" : "Start Diagnostic"}
                   </button>
                   <button
                     type="button"
                     onClick={() =>
-                      navigate("practice", lastDiagnostic?.learnpath.items[0]?.concept_id)
+                      navigate("practice", scopedDiagnostic?.learnpath.items[0]?.concept_id)
                     }
                     className="min-h-10 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                   >
@@ -100,7 +122,13 @@ function AppContent() {
         <DiagnosticView
           onGoOnboarding={() => navigate("dashboard")}
           onCompleteToDashboard={(result) => {
-            setLastDiagnostic(result);
+            if (activeSession) {
+              setLastDiagnostic({
+                learnerId: activeSession.learner_id,
+                backendMode: currentBackendMode,
+                result,
+              });
+            }
             navigate("dashboard");
           }}
           onPracticeConcept={(slug) => navigate("practice", slug)}

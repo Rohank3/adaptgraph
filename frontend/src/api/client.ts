@@ -20,7 +20,13 @@ import type {
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
-const MOCK_MODE_STORAGE_KEY = "adaptgraph.mock_mode";
+export const MOCK_MODE_STORAGE_KEY = "adaptgraph.mock_mode";
+
+let inMemoryMockMode: boolean | null = null;
+
+export interface RequestModeOptions {
+  mockMode?: boolean;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -38,18 +44,40 @@ export class ApiError extends Error {
 
 export function isMockModeEnabled(): boolean {
   if (typeof window === "undefined") {
-    return import.meta.env.VITE_USE_MOCK_API === "true";
+    return inMemoryMockMode ?? import.meta.env.VITE_USE_MOCK_API === "true";
   }
-  const stored = window.localStorage.getItem(MOCK_MODE_STORAGE_KEY);
-  if (stored === "true") return true;
-  if (stored === "false") return false;
-  return import.meta.env.VITE_USE_MOCK_API === "true";
+  try {
+    const stored = window.localStorage.getItem(MOCK_MODE_STORAGE_KEY);
+    if (stored === "true") {
+      inMemoryMockMode = true;
+      return true;
+    }
+    if (stored === "false") {
+      inMemoryMockMode = false;
+      return false;
+    }
+  } catch {
+    // Fall back to in-memory preference when localStorage is blocked.
+    if (inMemoryMockMode !== null) {
+      return inMemoryMockMode;
+    }
+  }
+  return inMemoryMockMode ?? import.meta.env.VITE_USE_MOCK_API === "true";
 }
 
 export function setMockModeEnabled(enabled: boolean): void {
+  inMemoryMockMode = enabled;
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(MOCK_MODE_STORAGE_KEY, enabled ? "true" : "false");
+    try {
+      window.localStorage.setItem(MOCK_MODE_STORAGE_KEY, enabled ? "true" : "false");
+    } catch {
+      // Preserve inMemoryMockMode when storage write is denied.
+    }
   }
+}
+
+function shouldUseMock(options?: RequestModeOptions): boolean {
+  return options?.mockMode ?? isMockModeEnabled();
 }
 
 async function requestJson<T>(
@@ -98,15 +126,22 @@ async function requestJson<T>(
   return (await response.json()) as T;
 }
 
-export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  if (isMockModeEnabled()) {
+export async function fetchHealth(
+  signal?: AbortSignal,
+  options?: RequestModeOptions,
+): Promise<HealthResponse> {
+  if (shouldUseMock(options)) {
     return mockApi.fetchHealth();
   }
   return requestJson<HealthResponse>("/health", { signal });
 }
 
-export async function fetchCourse(slug: string, signal?: AbortSignal): Promise<CourseMetadata> {
-  if (isMockModeEnabled()) {
+export async function fetchCourse(
+  slug: string,
+  signal?: AbortSignal,
+  options?: RequestModeOptions,
+): Promise<CourseMetadata> {
+  if (shouldUseMock(options)) {
     return mockApi.fetchCourse();
   }
   return requestJson<CourseMetadata>(`/courses/${encodeURIComponent(slug)}`, { signal });
@@ -115,8 +150,9 @@ export async function fetchCourse(slug: string, signal?: AbortSignal): Promise<C
 export async function fetchCourseGraph(
   slug: string,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<CourseGraphResponse> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.fetchCourseGraph();
   }
   return requestJson<CourseGraphResponse>(`/courses/${encodeURIComponent(slug)}/graph`, { signal });
@@ -125,8 +161,9 @@ export async function fetchCourseGraph(
 export async function createLearner(
   payload: CreateLearnerRequest,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<CreateLearnerResponse> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.createLearner(payload);
   }
   return requestJson<CreateLearnerResponse>("/learners", {
@@ -140,8 +177,9 @@ export async function fetchLearnerProfile(
   learnerId: string,
   token: string,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<LearnerProfile> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.fetchProfile(learnerId, token);
   }
   return requestJson<LearnerProfile>(`/learners/${encodeURIComponent(learnerId)}/profile`, {
@@ -155,8 +193,9 @@ export async function fetchDiagnosticQuestions(
   token: string,
   mode: DiagnosticMode,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<DiagnosticQuestionsResponse> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.fetchDiagnosticQuestions(mode);
   }
   return requestJson<DiagnosticQuestionsResponse>(
@@ -170,8 +209,9 @@ export async function submitDiagnostic(
   token: string,
   payload: DiagnosticSubmitRequest,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<DiagnosticSubmitResponse> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.submitDiagnostic(learnerId, token, payload);
   }
   return requestJson<DiagnosticSubmitResponse>(
@@ -191,8 +231,9 @@ export async function fetchNextPractice(
   conceptSlug: string,
   mode: PracticeMode,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<PracticeNextResponse> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.fetchNextPractice(learnerId, token, conceptSlug, mode);
   }
   const params = new URLSearchParams({
@@ -210,8 +251,9 @@ export async function submitPracticeAnswer(
   token: string,
   payload: AssessAnswerRequest,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<AssessAnswerResponse> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.submitPracticeAnswer(learnerId, token, payload);
   }
   return requestJson<AssessAnswerResponse>(
@@ -229,8 +271,9 @@ export async function fetchLearnPath(
   learnerId: string,
   token: string,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<LearnPathResponse> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.fetchLearnPath(learnerId, token);
   }
   return requestJson<LearnPathResponse>(`/learners/${encodeURIComponent(learnerId)}/learnpath`, {
@@ -243,8 +286,9 @@ export async function fetchProgress(
   learnerId: string,
   token: string,
   signal?: AbortSignal,
+  options?: RequestModeOptions,
 ): Promise<ProgressResponse> {
-  if (isMockModeEnabled()) {
+  if (shouldUseMock(options)) {
     return mockApi.fetchProgress(learnerId, token);
   }
   return requestJson<ProgressResponse>(`/learners/${encodeURIComponent(learnerId)}/progress`, {

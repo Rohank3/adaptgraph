@@ -95,6 +95,7 @@ export interface StoredLearnerSession {
   target_date: string | null;
   session_token: string;
   created_at: string;
+  backend_mode?: "live" | "mock";
 }
 
 export interface ConceptMastery {
