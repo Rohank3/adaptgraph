@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMockModeEnabled } from "../src/api/client";
-import { MOCK_DS_EDGES, MOCK_DS_NODES } from "../src/api/mockData";
+import { MOCK_DS_COURSE, MOCK_DS_EDGES, MOCK_DS_NODES } from "../src/api/mockData";
 import { SessionProvider } from "../src/api/session";
 import { PracticeView } from "../src/features/practice/PracticeView";
 
@@ -17,10 +17,11 @@ function seedStoredLearner() {
         target_date: null,
         session_token: "tok-prac-1",
         created_at: "2026-12-25T10:00:00Z",
+        backend_mode: "live",
       },
     ]),
   );
-  window.localStorage.setItem("adaptgraph.active_learner_id", "learner-prac-1");
+  window.localStorage.setItem("adaptgraph.active_learner_id.live", "learner-prac-1");
 }
 
 describe("PracticeView", () => {
@@ -37,6 +38,7 @@ describe("PracticeView", () => {
     seedStoredLearner();
 
     const requestedModes: string[] = [];
+    let profileFetchCount = 0;
 
     vi.stubGlobal(
       "fetch",
@@ -52,6 +54,12 @@ describe("PracticeView", () => {
             }),
           };
         }
+        if (url.endsWith("/courses/ds")) {
+          return {
+            ok: true,
+            json: async () => MOCK_DS_COURSE,
+          };
+        }
         if (url.includes("/graph")) {
           return {
             ok: true,
@@ -63,6 +71,7 @@ describe("PracticeView", () => {
           };
         }
         if (url.includes("/profile")) {
+          profileFetchCount += 1;
           return {
             ok: true,
             json: async () => ({
@@ -79,12 +88,12 @@ describe("PracticeView", () => {
                   attempt_count: 1,
                 },
                 arrays_indexing: {
-                  mastery_score: 0.31,
+                  mastery_score: profileFetchCount > 1 ? 0.19 : 0.31,
                   status: "observed",
                   target_difficulty: "easy",
                   is_persistent_gap: true,
-                  recent_misses_last_5: 3,
-                  attempt_count: 4,
+                  recent_misses_last_5: profileFetchCount > 1 ? 4 : 3,
+                  attempt_count: profileFetchCount > 1 ? 5 : 4,
                 },
               },
               summary: {
@@ -217,10 +226,109 @@ describe("PracticeView", () => {
       screen.getByText(/Recommended: Revisit weak prerequisite concepts before advancing/i),
     ).toBeInTheDocument();
 
+    await waitFor(() => {
+      expect(screen.getByText(/Recent misses: 4 of last 5/i)).toBeInTheDocument();
+    });
+
     fireEvent.click(screen.getAllByRole("button", { name: "Reassess Concept" })[0]);
     await waitFor(() => {
       expect(screen.getByText("Reassess question prompt")).toBeInTheDocument();
     });
     expect(requestedModes).toContain("reassess");
+  });
+
+  it("retries context loading when initial context fetch fails", async () => {
+    seedStoredLearner();
+
+    let failOnce = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith("/health")) {
+          return {
+            ok: true,
+            json: async () => ({
+              status: "ok",
+              version: "0.1.0",
+              llm_provider: "none",
+              database: "sqlite",
+            }),
+          };
+        }
+        if (failOnce) {
+          failOnce = false;
+          return {
+            ok: false,
+            status: 500,
+            json: async () => ({ detail: "Database temporarily unavailable" }),
+          };
+        }
+        if (url.endsWith("/courses/ds")) {
+          return { ok: true, json: async () => MOCK_DS_COURSE };
+        }
+        if (url.includes("/graph")) {
+          return { ok: true, json: async () => ({ course_slug: "ds", nodes: MOCK_DS_NODES, edges: MOCK_DS_EDGES }) };
+        }
+        if (url.includes("/profile")) {
+          return {
+            ok: true,
+            json: async () => ({
+              learner_id: "learner-prac-1",
+              name: "Nilanjan",
+              course_slug: "ds",
+              concepts: {},
+              summary: { observed_count: 0, inferred_count: 0, mastered_count: 0, persistent_gap_count: 0 },
+              co_readiness: [],
+            }),
+          };
+        }
+        if (url.includes("/learnpath")) {
+          return {
+            ok: true,
+            json: async () => ({ status: "active", root_gaps: [], downstream_gaps: [], items: [] }),
+          };
+        }
+        if (url.includes("/practice/next")) {
+          return {
+            ok: true,
+            json: async () => ({
+              question: {
+                id: "prog_basics_01",
+                concept_id: "prog_basics",
+                difficulty: "easy",
+                format: "fill_blank",
+                prompt: "What is printed?",
+                co_ids: ["CO1"],
+              },
+              mode: "practice",
+              is_repeat: false,
+              target_difficulty: "easy",
+            }),
+          };
+        }
+        throw new Error(`Unexpected URL ${url}`);
+      }),
+    );
+
+    render(
+      <SessionProvider>
+        <PracticeView
+          onSelectConcept={vi.fn()}
+          onGoOnboarding={vi.fn()}
+          onGoDashboard={vi.fn()}
+        />
+      </SessionProvider>,
+    );
+    await act(async () => {});
+
+    await waitFor(() => {
+      expect(screen.getByText("Could not load practice workspace")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("What is printed?")).toBeInTheDocument();
+    });
   });
 });

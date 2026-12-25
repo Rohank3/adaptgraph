@@ -109,6 +109,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [activeIds, setActiveIds] = useState<Record<BackendMode, string | null>>(() =>
     readInitialActiveIds(readStoredSessions()),
   );
+  const activeIdsRef = useRef<Record<BackendMode, string | null>>(activeIds);
+  activeIdsRef.current = activeIds;
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLoading, setHealthLoading] = useState<boolean>(true);
   const [healthError, setHealthError] = useState<string | null>(null);
@@ -186,7 +188,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       if (shouldActivate) {
         safeSetItem(activeKeyForMode(sessionMode), normalized.learner_id);
-        setActiveIds((prev) => ({ ...prev, [sessionMode]: normalized.learner_id }));
+        const nextIds = { ...activeIdsRef.current, [sessionMode]: normalized.learner_id };
+        activeIdsRef.current = nextIds;
+        setActiveIds(nextIds);
       }
     },
     [mockMode],
@@ -204,7 +208,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const target = allSessionsRef.current.find((s) => s.learner_id === learnerId);
       const targetMode = target ? modeOfSession(target) : currentMode;
       safeSetItem(activeKeyForMode(targetMode), learnerId);
-      setActiveIds((prev) => ({ ...prev, [targetMode]: learnerId }));
+      const nextIds = { ...activeIdsRef.current, [targetMode]: learnerId };
+      activeIdsRef.current = nextIds;
+      setActiveIds(nextIds);
     },
     [currentMode],
   );
@@ -220,18 +226,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       allSessionsRef.current = next;
       setAllSessions(next);
 
-      setActiveIds((prevActive) => {
-        if (prevActive[removedMode] !== learnerId) {
-          return prevActive;
-        }
+      if (activeIdsRef.current[removedMode] === learnerId) {
         const replacement = next.find((s) => modeOfSession(s) === removedMode)?.learner_id ?? null;
         if (replacement) {
           safeSetItem(activeKeyForMode(removedMode), replacement);
         } else {
           safeRemoveItem(activeKeyForMode(removedMode));
         }
-        return { ...prevActive, [removedMode]: replacement };
-      });
+        const nextIds = { ...activeIdsRef.current, [removedMode]: replacement };
+        activeIdsRef.current = nextIds;
+        setActiveIds(nextIds);
+      }
     },
     [currentMode],
   );

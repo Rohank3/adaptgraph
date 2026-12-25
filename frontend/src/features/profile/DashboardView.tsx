@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   fetchCourseGraph,
@@ -66,11 +66,16 @@ function masteryBandLabel(score: number, status: MasteryStatus): { label: string
 export function DashboardView({ onStartDiagnostic, onPracticeConcept }: DashboardViewProps) {
   const { activeSession, mockMode } = useSession();
 
+  const requestGenRef = useRef<number>(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const [profile, setProfile] = useState<LearnerProfile | null>(null);
   const [learnpath, setLearnpath] = useState<LearnPathResponse | null>(null);
   const [nodes, setNodes] = useState<ConceptNode[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string; status?: number } | null>(
+    null,
+  );
   const [showProfiles, setShowProfiles] = useState(false);
   const [refreshNonce, setRefreshNonce] = useState(0);
 
@@ -79,43 +84,65 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
   }, []);
 
   useEffect(() => {
+    requestGenRef.current += 1;
+    const gen = requestGenRef.current;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+
+    setProfile(null);
+    setLearnpath(null);
+    setNodes([]);
+    setError(null);
+
     if (!activeSession) {
-      setProfile(null);
-      setLearnpath(null);
-      setError(null);
+      setLoading(false);
       return;
     }
 
     const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const runMockMode = mockMode;
     setLoading(true);
-    setError(null);
 
     Promise.all([
-      fetchLearnerProfile(activeSession.learner_id, activeSession.session_token, controller.signal),
-      fetchLearnPath(activeSession.learner_id, activeSession.session_token, controller.signal),
-      fetchCourseGraph(activeSession.course_slug, controller.signal),
+      fetchLearnerProfile(
+        activeSession.learner_id,
+        activeSession.session_token,
+        controller.signal,
+        { mockMode: runMockMode },
+      ),
+      fetchLearnPath(activeSession.learner_id, activeSession.session_token, controller.signal, {
+        mockMode: runMockMode,
+      }),
+      fetchCourseGraph(activeSession.course_slug, controller.signal, { mockMode: runMockMode }),
     ])
       .then(([profileData, learnpathData, graphData]) => {
+        if (requestGenRef.current !== gen) return;
         setProfile(profileData);
         setLearnpath(learnpathData);
         setNodes(graphData.nodes);
       })
       .catch((err: unknown) => {
+        if (requestGenRef.current !== gen) return;
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
         }
         setError({
           message: err instanceof ApiError ? err.detail : "Could not load learner dashboard.",
           code: err instanceof ApiError ? err.code : undefined,
+          status: err instanceof ApiError ? err.status : undefined,
         });
       })
       .finally(() => {
-        if (!controller.signal.aborted) {
+        if (requestGenRef.current === gen && !controller.signal.aborted) {
           setLoading(false);
         }
       });
 
-    return () => controller.abort();
+    return () => {
+      requestGenRef.current += 1;
+      controller.abort();
+    };
   }, [activeSession, mockMode, refreshNonce]);
 
   if (!activeSession) {
@@ -126,7 +153,7 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
     );
   }
 
-  if (loading && !profile) {
+  if (loading) {
     return <LoadingSkeleton label="Loading learner profile and learning path..." />;
   }
 
@@ -134,7 +161,11 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
     return (
       <div className="space-y-4">
         <ErrorBanner
-          title="Dashboard unavailable"
+          title={
+            error.status === 401 || error.status === 403
+              ? "Session token rejected"
+              : "Dashboard unavailable"
+          }
           message={error.message}
           code={error.code}
           onRetry={reload}
@@ -150,7 +181,9 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
   const hasAssessedAnything =
     profile !== null && (profile.summary.observed_count > 0 || profile.summary.inferred_count > 0);
 
-  const orderedNodes = [...nodes].sort((a, b) => a.tier - b.tier || a.concept_id.localeCompare(b.concept_id));
+  const orderedNodes = [...nodes].sort(
+    (a, b) => a.tier - b.tier || a.concept_id.localeCompare(b.concept_id),
+  );
 
   return (
     <div className="space-y-6">
@@ -233,7 +266,10 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
         </div>
       ) : null}
 
-      <section aria-labelledby="learnpath-heading" className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
+      <section
+        aria-labelledby="learnpath-heading"
+        className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 id="learnpath-heading" className="text-lg font-semibold text-slate-900">
@@ -362,7 +398,10 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
       </section>
 
       {profile ? (
-        <section aria-labelledby="co-heading" className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
+        <section
+          aria-labelledby="co-heading"
+          className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs"
+        >
           <h3 id="co-heading" className="text-lg font-semibold text-slate-900">
             Course Outcome Readiness (Observed Only)
           </h3>
@@ -375,10 +414,7 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
             {profile.co_readiness.map((co) => {
               const pct = co.observed_mean !== null ? Math.round(co.observed_mean * 100) : null;
               return (
-                <div
-                  key={co.code}
-                  className="rounded-md border border-slate-200 bg-slate-50 p-4"
-                >
+                <div key={co.code} className="rounded-md border border-slate-200 bg-slate-50 p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-semibold text-slate-900">{co.code}</span>
                     <span className="text-xs font-medium text-slate-600">
@@ -488,4 +524,3 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
     </div>
   );
 }
-
