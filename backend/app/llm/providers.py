@@ -8,9 +8,16 @@ import httpx
 class GeminiPhrasingClient:
     """Calls Gemini generateContent REST API using an explicit runtime key."""
 
-    def __init__(self, api_key: str, model: str = "gemini-2.0-flash") -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "gemini-2.0-flash",
+        *,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
         self._api_key = api_key
         self._model = model or "gemini-2.0-flash"
+        self._transport = transport
 
     def rewrite(self, prompt: str, *, timeout_seconds: float) -> str:
         url = (
@@ -21,7 +28,7 @@ class GeminiPhrasingClient:
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.2, "maxOutputTokens": 160},
         }
-        with httpx.Client(timeout=timeout_seconds) as client:
+        with httpx.Client(timeout=timeout_seconds, transport=self._transport) as client:
             response = client.post(url, params={"key": self._api_key}, json=payload)
             response.raise_for_status()
             data = response.json()
@@ -36,9 +43,16 @@ class GeminiPhrasingClient:
 class OpenAIPhrasingClient:
     """Calls OpenAI chat completions REST API using an explicit runtime key."""
 
-    def __init__(self, api_key: str, model: str = "gpt-4o-mini") -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "gpt-4o-mini",
+        *,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
         self._api_key = api_key
         self._model = model or "gpt-4o-mini"
+        self._transport = transport
 
     def rewrite(self, prompt: str, *, timeout_seconds: float) -> str:
         url = "https://api.openai.com/v1/chat/completions"
@@ -58,7 +72,7 @@ class OpenAIPhrasingClient:
                 {"role": "user", "content": prompt},
             ],
         }
-        with httpx.Client(timeout=timeout_seconds) as client:
+        with httpx.Client(timeout=timeout_seconds, transport=self._transport) as client:
             response = client.post(url, headers=headers, json=payload)
             response.raise_for_status()
             data = response.json()
