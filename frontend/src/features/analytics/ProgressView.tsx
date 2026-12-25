@@ -28,6 +28,7 @@ import { EmptyState, ErrorBanner, LoadingSkeleton } from "../../components/Statu
 import {
   buildCoBarData,
   buildMasteryTimeline,
+  formatCompactUtc,
   formatDeltaPct,
   formatPct,
   isAnalyticsAbortError,
@@ -80,13 +81,18 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
 
   const loadData = useCallback(async () => {
+    const runMockMode = mockMode;
     abortRef.current?.abort();
     const seq = seqRef.current + 1;
     seqRef.current = seq;
 
+    setProgress(null);
+    setTitleBySlug({});
+    setThresholds(DEFAULT_THRESHOLDS);
+    setSelectedConcept("all");
+    setError(null);
+
     if (!activeSession) {
-      setProgress(null);
-      setError(null);
       setLoading(false);
       return;
     }
@@ -94,8 +100,6 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
-    setError(null);
-    setProgress(null);
 
     try {
       const [progressData, courseData, graphData] = await Promise.all([
@@ -103,9 +107,10 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
           activeSession.learner_id,
           activeSession.session_token,
           controller.signal,
+          { mockMode: runMockMode },
         ),
-        fetchCourse(activeSession.course_slug, controller.signal),
-        fetchCourseGraph(activeSession.course_slug, controller.signal),
+        fetchCourse(activeSession.course_slug, controller.signal, { mockMode: runMockMode }),
+        fetchCourseGraph(activeSession.course_slug, controller.signal, { mockMode: runMockMode }),
       ]);
       if (seqRef.current !== seq) return;
 
@@ -117,7 +122,6 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
       setProgress(progressData);
       setThresholds(courseData.thresholds);
       setTitleBySlug(titles);
-      setSelectedConcept("all");
     } catch (err) {
       if (isAnalyticsAbortError(err) || seqRef.current !== seq) return;
       if (err instanceof ApiError) {
@@ -132,14 +136,15 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
         setLoading(false);
       }
     }
-  }, [activeSession]);
+  }, [activeSession, mockMode]);
 
   useEffect(() => {
     void loadData();
     return () => {
+      seqRef.current += 1;
       abortRef.current?.abort();
     };
-  }, [loadData, mockMode]);
+  }, [loadData]);
 
   const trackedConcepts = useMemo(() => {
     if (!progress) return [];
@@ -246,7 +251,9 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
     );
   }
 
-  const lineKeys = selectedConcept === "all" ? ["bkt_pct"] : [selectedConcept];
+  const displayTotalAttempts =
+    progress.deltas.length > 0 && summary ? summary.totalAttempts : progress.series.length;
+  const lineKeys = selectedConcept === "all" ? timeline.conceptIds : [selectedConcept];
 
   return (
     <section
@@ -268,7 +275,7 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
             <dt className="text-xs text-slate-600">Total attempts</dt>
             <dd className="mt-1 font-mono text-lg font-semibold text-slate-900">
-              {summary.totalAttempts}
+              {displayTotalAttempts}
             </dd>
           </div>
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
@@ -297,7 +304,7 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
           <div>
             <h3 className="text-sm font-semibold text-slate-900">Mastery Over Time</h3>
             <p className="text-xs text-slate-600">
-              Ordered attempt sequence showing posterior BKT mastery (%).
+              Ordered attempt sequence showing posterior BKT mastery (%) per concept ({timeline.rows.length} plotted {timeline.rows.length === 1 ? "attempt" : "attempts"}).
             </p>
           </div>
 
@@ -332,7 +339,7 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
                 tickFormatter={(v: number) => `${v}%`}
               />
               <Tooltip
-                formatter={(value) => [`${String(value)}%`, "BKT Mastery"]}
+                formatter={(value, name) => [`${String(value)}%`, String(name)]}
                 labelFormatter={(_label, payload) => {
                   const row = payload?.[0]?.payload as Record<string, unknown> | undefined;
                   if (!row) return "";
@@ -365,9 +372,10 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
                   key={key}
                   type="monotone"
                   dataKey={key}
-                  name={key === "bkt_pct" ? "BKT Mastery %" : (titleBySlug[key] ?? key)}
+                  name={titleBySlug[key] ?? key}
                   stroke={LINE_COLORS[idx % LINE_COLORS.length]}
                   strokeWidth={2}
+                  connectNulls
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}
                 />
@@ -381,54 +389,65 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
         <div>
           <h3 className="text-sm font-semibold text-slate-900">Course Outcome Attainment</h3>
           <p className="text-xs text-slate-600">
-            Attempt accuracy grouped by Course Outcome (<code className="font-mono">CO1</code> to <code className="font-mono">CO6</code>).
+            Attempt accuracy grouped by Course Outcome.
           </p>
         </div>
 
-        <div className="h-64 w-full min-w-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={coData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="code" tick={{ fontSize: 11, fill: "#475569" }} />
-              <YAxis
-                domain={[0, 100]}
-                tick={{ fontSize: 11, fill: "#475569" }}
-                tickFormatter={(v: number) => `${v}%`}
-              />
-              <Tooltip
-                formatter={(_value, _name, item) => {
-                  const row = item.payload as CoBarPoint | undefined;
-                  if (!row || !row.hasAttempts) return ["No attempts", "Accuracy"];
-                  return [`${row.accuracyPct}% (${row.correctCount}/${row.totalCount})`, "Accuracy"];
-                }}
-              />
-              <Bar dataKey="accuracyPct" name="Accuracy %">
-                {coData.map((entry) => (
-                  <Cell
-                    key={entry.code}
-                    fill={barColor(entry.accuracyPct, entry.hasAttempts, thresholds)}
+        {coData.length > 0 ? (
+          <>
+            <div className="h-64 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={coData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="code" tick={{ fontSize: 11, fill: "#475569" }} />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11, fill: "#475569" }}
+                    tickFormatter={(v: number) => `${v}%`}
                   />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="flex flex-wrap gap-2 text-xs">
-          {coData.map((entry) => (
-            <div
-              key={entry.code}
-              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1"
-            >
-              <span className="font-semibold text-slate-900">{entry.code}:</span>{" "}
-              <span className="font-mono text-slate-700">
-                {entry.hasAttempts
-                  ? `${entry.accuracyPct}% (${entry.correctCount}/${entry.totalCount})`
-                  : "No attempts"}
-              </span>
+                  <Tooltip
+                    formatter={(_value, _name, item) => {
+                      const row = item.payload as CoBarPoint | undefined;
+                      if (!row || !row.hasAttempts) return ["No attempts", "Accuracy"];
+                      return [
+                        `${row.accuracyPct}% (${row.correctCount}/${row.totalCount})`,
+                        "Accuracy",
+                      ];
+                    }}
+                  />
+                  <Bar dataKey="accuracyPct" name="Accuracy %">
+                    {coData.map((entry) => (
+                      <Cell
+                        key={entry.code}
+                        fill={barColor(entry.accuracyPct, entry.hasAttempts, thresholds)}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-          ))}
-        </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              {coData.map((entry) => (
+                <div
+                  key={entry.code}
+                  className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1"
+                >
+                  <span className="font-semibold text-slate-900">{entry.code}:</span>{" "}
+                  <span className="font-mono text-slate-700">
+                    {entry.hasAttempts
+                      ? `${entry.accuracyPct}% (${entry.correctCount}/${entry.totalCount})`
+                      : "No attempts"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center text-xs text-slate-600">
+            No Course Outcome accuracy records returned yet.
+          </p>
+        )}
       </div>
 
       <div className="space-y-3 rounded-lg border border-slate-200 p-4">
@@ -457,47 +476,53 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-md border border-slate-200">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-            <thead className="bg-slate-50 text-slate-700">
-              <tr>
-                <th className="px-3 py-2 font-semibold">Concept</th>
-                <th className="px-3 py-2 font-semibold">Pre BKT</th>
-                <th className="px-3 py-2 font-semibold">Latest BKT</th>
-                <th className="px-3 py-2 font-semibold">Delta</th>
-                <th className="px-3 py-2 font-semibold">Attempts</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
-              {sortedDeltas.map((row) => (
-                <tr key={row.concept_id}>
-                  <td className="px-3 py-2">
-                    <p className="font-medium text-slate-900">
-                      {titleBySlug[row.concept_id] ?? row.concept_id}
-                    </p>
-                    <p className="font-mono text-[11px] text-slate-500">{row.concept_id}</p>
-                  </td>
-                  <td className="px-3 py-2 font-mono text-slate-700">{formatPct(row.pre_bkt)}</td>
-                  <td className="px-3 py-2 font-mono font-medium text-slate-900">
-                    {formatPct(row.latest_bkt)}
-                  </td>
-                  <td
-                    className={`px-3 py-2 font-mono font-semibold ${
-                      row.delta > 0.0005
-                        ? "text-emerald-800"
-                        : row.delta < -0.0005
-                          ? "text-red-800"
-                          : "text-slate-600"
-                    }`}
-                  >
-                    {formatDeltaPct(row.delta)}
-                  </td>
-                  <td className="px-3 py-2 font-mono text-slate-700">{row.attempt_count}</td>
+        {sortedDeltas.length > 0 ? (
+          <div className="overflow-x-auto rounded-md border border-slate-200">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+              <thead className="bg-slate-50 text-slate-700">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">Concept</th>
+                  <th className="px-3 py-2 font-semibold">Pre BKT</th>
+                  <th className="px-3 py-2 font-semibold">Latest BKT</th>
+                  <th className="px-3 py-2 font-semibold">Delta</th>
+                  <th className="px-3 py-2 font-semibold">Attempts</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {sortedDeltas.map((row) => (
+                  <tr key={row.concept_id}>
+                    <td className="px-3 py-2">
+                      <p className="font-medium text-slate-900">
+                        {titleBySlug[row.concept_id] ?? row.concept_id}
+                      </p>
+                      <p className="font-mono text-[11px] text-slate-500">{row.concept_id}</p>
+                    </td>
+                    <td className="px-3 py-2 font-mono text-slate-700">{formatPct(row.pre_bkt)}</td>
+                    <td className="px-3 py-2 font-mono font-medium text-slate-900">
+                      {formatPct(row.latest_bkt)}
+                    </td>
+                    <td
+                      className={`px-3 py-2 font-mono font-semibold ${
+                        row.delta > 0.0005
+                          ? "text-emerald-800"
+                          : row.delta < -0.0005
+                            ? "text-red-800"
+                            : "text-slate-600"
+                      }`}
+                    >
+                      {formatDeltaPct(row.delta)}
+                    </td>
+                    <td className="px-3 py-2 font-mono text-slate-700">{row.attempt_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center text-xs text-slate-600">
+            No per-concept delta records returned yet.
+          </p>
+        )}
       </div>
 
       <div className="space-y-3 rounded-lg border border-slate-200 p-4">
@@ -518,8 +543,11 @@ export function ProgressView({ onStartDiagnostic }: ProgressViewProps) {
             <tbody className="divide-y divide-slate-100 bg-white">
               {recentAttempts.map((attempt, idx) => (
                 <tr key={`${attempt.timestamp}-${attempt.concept_id}-${idx}`}>
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-600">
-                    {attempt.timestamp}
+                  <td
+                    title={attempt.timestamp}
+                    className="whitespace-nowrap px-3 py-2 font-mono text-slate-600"
+                  >
+                    {formatCompactUtc(attempt.timestamp)}
                   </td>
                   <td className="px-3 py-2 font-mono text-slate-900">{attempt.concept_id}</td>
                   <td className="px-3 py-2 font-mono text-slate-600">{attempt.mode}</td>

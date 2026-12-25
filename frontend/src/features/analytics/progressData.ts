@@ -4,17 +4,6 @@ import type {
   ProgressSeriesPoint,
 } from "../../api/types";
 
-export interface TimelinePoint {
-  step: number;
-  label: string;
-  timestamp: string;
-  concept_id: string;
-  bkt_pct: number;
-  mode: ProgressSeriesPoint["mode"];
-  is_correct: boolean;
-  values: Record<string, number>;
-}
-
 export interface CoBarPoint {
   code: string;
   accuracyPct: number;
@@ -31,11 +20,16 @@ export interface DeltaSummary {
   meanDelta: number | null;
 }
 
+function parseTimestampMs(raw: string): number {
+  const parsed = Date.parse(raw);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 export function buildMasteryTimeline(
   series: readonly ProgressSeriesPoint[],
   selectedConcept: string,
 ): { rows: Record<string, string | number | boolean>[]; conceptIds: string[] } {
-  const sorted = [...series].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  const sorted = [...series].sort((a, b) => parseTimestampMs(a.timestamp) - parseTimestampMs(b.timestamp));
   const filtered =
     selectedConcept === "all"
       ? sorted
@@ -107,8 +101,18 @@ export function formatPct(score: number): string {
 
 export function formatDeltaPct(delta: number): string {
   const pct = delta * 100;
-  const prefix = pct > 0.05 ? "+" : "";
+  if (Math.abs(pct) < 0.05) {
+    return "0.0%";
+  }
+  const prefix = pct > 0 ? "+" : "";
   return `${prefix}${pct.toFixed(1)}%`;
+}
+
+export function formatCompactUtc(raw: string): string {
+  const ms = Date.parse(raw);
+  if (Number.isNaN(ms)) return raw;
+  const iso = new Date(ms).toISOString();
+  return `${iso.slice(5, 10)} ${iso.slice(11, 16)} UTC`;
 }
 
 export function isAnalyticsAbortError(err: unknown): boolean {
