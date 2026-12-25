@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import json
+
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from app.llm import LLMService, RationaleFacts
+from app.llm.providers import GeminiPhrasingClient, OpenAIPhrasingClient
 from app.main import app
 
 
@@ -86,3 +91,104 @@ def test_llm_falls_back_when_numbers_drift() -> None:
     assert result.source == "template"
     assert result.text == template
     assert result.fallback_reason == "numeric_fact_mismatch"
+
+
+def test_gemini_client_parses_response_and_sends_key_and_payload() -> None:
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["body"] = json.loads(request.content.decode("utf-8"))
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"text": "  Arrays mastery is 31% (1/4 recent). Review basics.  "}
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    client = GeminiPhrasingClient(
+        api_key="test-gemini-key",
+        model="gemini-2.0-flash",
+        transport=httpx.MockTransport(handler),
+    )
+    text = client.rewrite("Prompt text", timeout_seconds=2.5)
+    assert text == "Arrays mastery is 31% (1/4 recent). Review basics."
+    assert "generativelanguage.googleapis.com" in str(seen["url"])
+    assert "key=test-gemini-key" in str(seen["url"])
+    assert seen["body"] == {
+        "contents": [{"parts": [{"text": "Prompt text"}]}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 160},
+    }
+
+
+def test_gemini_client_raises_on_empty_candidates_and_http_error() -> None:
+    empty_client = GeminiPhrasingClient(
+        api_key="test-gemini-key",
+        transport=httpx.MockTransport(lambda req: httpx.Response(200, json={"candidates": []})),
+    )
+    with pytest.raises(ValueError, match="Empty Gemini phrasing response"):
+        empty_client.rewrite("Prompt", timeout_seconds=2.0)
+
+    error_client = GeminiPhrasingClient(
+        api_key="test-gemini-key",
+        transport=httpx.MockTransport(lambda req: httpx.Response(503, json={"error": "busy"})),
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        error_client.rewrite("Prompt", timeout_seconds=2.0)
+
+
+def test_openai_client_parses_response_and_falls_back_via_service() -> None:
+    seen: dict[str, object] = {}
+
+    def ok_handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content.decode("utf-8"))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"content": "Arrays sits at 31% (1/4 recent). Review basics."}}
+                ]
+            },
+        )
+
+    client = OpenAIPhrasingClient(
+        api_key="test-openai-key",
+        model="gpt-4o-mini",
+        transport=httpx.MockTransport(ok_handler),
+    )
+    text = client.rewrite("Prompt text", timeout_seconds=2.5)
+    assert text == "Arrays sits at 31% (1/4 recent). Review basics."
+    assert seen["url"] == "https://api.openai.com/v1/chat/completions"
+    assert seen["auth"] == "Bearer test-openai-key"
+    assert isinstance(seen["body"], dict)
+    assert seen["body"]["model"] == "gpt-4o-mini"
+
+    err_client = OpenAIPhrasingClient(
+        api_key="test-openai-key",
+        transport=httpx.MockTransport(lambda req: httpx.Response(500, text="server error")),
+    )
+    svc = LLMService(provider="openai", client=err_client)
+    template = "Arrays and Indexing sits at 31% mastery (1/4 recent attempts correct)."
+    result = svc.phrase(_sample_facts(), template)
+    assert result.source == "template"
+    assert result.text == template
+    assert result.fallback_reason == "provider_error:HTTPStatusError"
+
+
+def test_openai_client_raises_on_empty_choices() -> None:
+    client = OpenAIPhrasingClient(
+        api_key="test-openai-key",
+        transport=httpx.MockTransport(lambda req: httpx.Response(200, json={"choices": []})),
+    )
+    with pytest.raises(ValueError, match="Empty OpenAI phrasing response"):
+        client.rewrite("Prompt", timeout_seconds=2.0)
