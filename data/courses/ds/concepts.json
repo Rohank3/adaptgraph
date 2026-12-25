@@ -4,49 +4,56 @@
     "title": "Programming Basics",
     "description": "Variables, data types, conditionals, functions, parameter passing, and pointers in C/C++.",
     "tier": 0,
-    "co_ids": ["CO1"]
+    "co_ids": ["CO1"],
+    "study_note_md": "In C++, `int` division truncates toward zero. A reference parameter aliases the caller’s object, while a value parameter receives a copy. Convert before division when you need a fractional result."
   },
   {
     "concept_id": "loops_iteration",
     "title": "Loops and Iteration",
     "description": "For, while, and nested loop invariants, termination conditions, and iteration counts.",
     "tier": 1,
-    "co_ids": ["CO1"]
+    "co_ids": ["CO1"],
+    "study_note_md": "Track initialization, condition, body, and update in that order. A `continue` in a `for` loop still runs the update. Count nested iterations using the actual bounds of the inner loop."
   },
   {
     "concept_id": "recursion",
     "title": "Recursion",
     "description": "Base cases, recursive calls, call stack frames, and recurrence tracing.",
     "tier": 1,
-    "co_ids": ["CO1", "CO2"]
+    "co_ids": ["CO1", "CO2"],
+    "study_note_md": "Give each recursive function a base case and ensure every recursive call moves toward it. Trace calls on the way down and returned values on the way back up. Peak stack depth counts active calls."
   },
   {
     "concept_id": "arrays_indexing",
     "title": "Arrays and Indexing",
     "description": "Contiguous memory layout, 0-based indexing, address calculation, bounds, and 2D arrays.",
     "tier": 1,
-    "co_ids": ["CO1", "CO2"]
+    "co_ids": ["CO1", "CO2"],
+    "study_note_md": "An array of length `n` has valid indices `0` through `n - 1`. In a C++ parameter, `int a[]` adjusts to a pointer. Pass the length separately when a function traverses the array."
   },
   {
     "concept_id": "strings",
     "title": "Strings and Manipulation",
     "description": "Null-terminated char arrays, std::string operations, prefix matching, and palindrome checks.",
     "tier": 1,
-    "co_ids": ["CO2"]
+    "co_ids": ["CO2"],
+    "study_note_md": "A `std::string` tracks its length and can contain zero bytes. A C string ends at the first null character. `substr(pos, count)` takes a start position and a character count."
   },
   {
     "concept_id": "complexity_basics",
     "title": "Asymptotic Complexity",
     "description": "Big-O, Omega, and Theta bounds for time and auxiliary space across loops and recurrences.",
     "tier": 2,
-    "co_ids": ["CO1"]
+    "co_ids": ["CO1"],
+    "study_note_md": "Use `Theta` for tight asymptotic bounds. Sequential costs add, and nested costs sum over the outer index. Identify the input size and distinguish worst-case time from auxiliary space."
   },
   {
     "concept_id": "linear_search",
     "title": "Linear Search",
     "description": "Sequential scan over unsorted arrays, best/average/worst case comparisons, and sentinel search.",
     "tier": 2,
-    "co_ids": ["CO2"]
+    "co_ids": ["CO2"],
+    "study_note_md": "Linear search works on unsorted data. To return the first match, scan from index zero and stop on equality. An unsuccessful search of `n` elements makes `n` equality checks."
   },
   {
     "concept_id": "linked_lists",
