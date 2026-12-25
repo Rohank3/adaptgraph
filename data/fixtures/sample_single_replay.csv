@@ -1,0 +1,7 @@
+concept_id,difficulty,is_correct,skipped,mode,timestamp
+prog_basics,easy,true,false,diagnostic_quick,2026-12-25T10:00:00Z
+arrays_indexing,medium,false,true,diagnostic_quick,2026-12-25T10:01:00Z
+arrays_indexing,medium,false,false,practice,2026-12-25T10:02:00Z
+arrays_indexing,easy,false,false,practice,2026-12-25T10:03:00Z
+arrays_indexing,medium,true,false,reassess,2026-12-25T10:04:00Z
+arrays_indexing,medium,true,false,reassess,2026-12-25T10:05:00Z

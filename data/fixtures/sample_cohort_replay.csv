@@ -1,0 +1,9 @@
+learner_id,concept_id,difficulty,is_correct,skipped,mode,timestamp
+sample_a,prog_basics,easy,true,false,diagnostic_quick,2026-12-25T10:00:00Z
+sample_b,prog_basics,easy,true,false,diagnostic_quick,2026-12-25T10:01:00Z
+sample_a,recursion,medium,false,false,practice,2026-12-25T10:02:00Z
+sample_b,graphs_representations,medium,false,true,diagnostic_quick,2026-12-25T10:03:00Z
+sample_a,recursion,easy,false,false,practice,2026-12-25T10:04:00Z
+sample_b,graphs_representations,easy,true,false,practice,2026-12-25T10:05:00Z
+sample_a,recursion,medium,true,false,reassess,2026-12-25T10:06:00Z
+sample_b,graph_traversals_bfs_dfs,medium,false,false,practice,2026-12-25T10:07:00Z
