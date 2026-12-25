@@ -100,11 +100,19 @@ jobs:
       - uses: actions/checkout@v7
       - name: Boot Postgres, FastAPI, and Nginx stack
         run: docker compose up --build -d --wait
-      - name: Verify API health, Nginx proxy, and SPA HTML
+      - name: Run Alembic migrations and idempotent DS seed on Postgres 16
+        run: |
+          set -euo pipefail
+          docker compose exec -T api alembic -c alembic/alembic.ini upgrade head
+          docker compose exec -T api python -m app.db.seed
+          docker compose exec -T api python -m app.db.seed
+      - name: Verify API health, seeded graph via Nginx proxy, and SPA HTML
         run: |
           set -euo pipefail
           curl -fsS http://localhost:8000/api/v1/health | grep -q '"database":"postgres"'
           curl -fsS http://localhost:8080/api/v1/health | grep -q '"llm_provider":"none"'
+          curl -fsS http://localhost:8080/api/v1/courses/ds/graph | grep -q '"prog_basics"'
+          curl -fsS http://localhost:8080/api/v1/courses/ds/graph | grep -q '"avl_balanced_trees"'
           curl -fsS http://localhost:8080/ | grep -q 'id="root"'
       - name: Dump logs on failure
         if: failure()
