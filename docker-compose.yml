@@ -28,6 +28,12 @@ services:
       MASTERED_THRESHOLD: ${MASTERED_THRESHOLD:-0.80}
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 3s
     depends_on:
       db:
         condition: service_healthy
@@ -39,7 +45,8 @@ services:
     ports:
       - "8080:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:
