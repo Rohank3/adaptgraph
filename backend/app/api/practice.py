@@ -7,6 +7,7 @@ from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.api.deps import AuthenticatedLearner, DbSession, EngineDep, LLMDep
 from app.api.engine_port import Difficulty
@@ -29,6 +30,36 @@ from app.schemas.assessment import (
 router = APIRouter(prefix="/learners/{learner_id}", tags=["practice"])
 
 _DIFF_RANK: dict[str, int] = {"easy": 0, "medium": 1, "hard": 2}
+
+
+def _compute_raw_consec_correct(
+    db: Session,
+    learner_id: str,
+    concept_pk: int,
+    *,
+    is_correct: bool,
+    is_repeat: bool,
+) -> int:
+    """Compute consecutive non-repeat correct streak including the current answer once."""
+    if not is_correct:
+        return 0
+
+    rows = db.execute(
+        select(Attempt.is_correct, Attempt.skipped, Attempt.is_repeat)
+        .where(
+            Attempt.learner_id == learner_id,
+            Attempt.concept_id == concept_pk,
+        )
+        .order_by(Attempt.created_at.desc(), Attempt.id.desc())
+    ).all()
+
+    streak = 0 if is_repeat else 1
+    for prev_correct, prev_skipped, prev_repeat in rows:
+        if prev_skipped or not prev_correct:
+            break
+        if not prev_repeat:
+            streak += 1
+    return streak
 
 
 @router.get("/practice/next", response_model=PracticeNextResponse)
@@ -185,6 +216,13 @@ def submit_practice_answer(
         is_correct=is_correct,
         is_repeat=is_repeat_effective,
     )
+    raw_consec_correct = _compute_raw_consec_correct(
+        db,
+        learner.id,
+        concept.id,
+        is_correct=is_correct,
+        is_repeat=is_repeat_effective,
+    )
 
     db.add(
         Attempt(
@@ -210,7 +248,7 @@ def submit_practice_answer(
     recent_outcomes = fetch_recent_practice_outcomes(db, learner.id, concept.id, limit=5)
     is_persistent_gap, recent_misses_last_5 = engine.evaluate_persistence(
         recent_outcomes,
-        consecutive_correct=new_consec_c,
+        consecutive_correct=raw_consec_correct,
         consecutive_wrong=new_consec_w,
         mastery_score=bkt_after,
         last_mode=payload.mode,

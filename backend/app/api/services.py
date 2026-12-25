@@ -6,7 +6,7 @@ from collections import defaultdict
 from functools import lru_cache
 from typing import Any, Literal, cast
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.engine_port import Difficulty, EnginePort, MasteryStatus
@@ -323,8 +323,14 @@ def compute_learnpath(
         )
 
     root_gaps, downstream_map = engine.find_gaps(nodes, engine_states, weak_below=weak_below)
+    recent_attempts = _fetch_recent_attempt_counts(db, learner.id, _by_id)
     ranked = engine.rank_learning_path(
-        nodes, engine_states, weak_below=weak_below, mastered_at=mastered_at, limit=limit
+        nodes,
+        engine_states,
+        weak_below=weak_below,
+        mastered_at=mastered_at,
+        limit=limit,
+        recent_attempts=recent_attempts,
     )
 
     items: list[LearnpathItem] = []
@@ -395,6 +401,54 @@ def persist_learnpath(
     db.add(rec)
     db.flush()
     return rec
+
+
+RECENT_ATTEMPT_WINDOW = 5
+
+
+def _fetch_recent_attempt_counts(
+    db: Session,
+    learner_id: str,
+    concepts_by_id: dict[int, Concept],
+    *,
+    window: int = RECENT_ATTEMPT_WINDOW,
+) -> dict[str, tuple[int, int]]:
+    """Aggregate (correct, total) over the latest non-skipped attempts per concept."""
+    ranked_subq = (
+        select(
+            Attempt.concept_id.label("concept_id"),
+            Attempt.is_correct.label("is_correct"),
+            func.row_number()
+            .over(
+                partition_by=Attempt.concept_id,
+                order_by=(Attempt.created_at.desc(), Attempt.id.desc()),
+            )
+            .label("rn"),
+        )
+        .where(
+            Attempt.learner_id == learner_id,
+            Attempt.skipped.is_(False),
+        )
+        .subquery()
+    )
+    rows = db.execute(
+        select(ranked_subq.c.concept_id, ranked_subq.c.is_correct).where(
+            ranked_subq.c.rn <= window
+        )
+    ).all()
+
+    counts: dict[str, list[int]] = {}
+    for concept_pk, is_correct in rows:
+        if not isinstance(concept_pk, int):
+            continue
+        concept = concepts_by_id.get(concept_pk)
+        if concept is None:
+            continue
+        pair = counts.setdefault(concept.slug, [0, 0])
+        pair[1] += 1
+        if is_correct:
+            pair[0] += 1
+    return {slug: (pair[0], pair[1]) for slug, pair in counts.items()}
 
 
 def fetch_recent_practice_outcomes(

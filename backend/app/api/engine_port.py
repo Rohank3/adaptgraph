@@ -153,6 +153,7 @@ class EnginePort(Protocol):
         weak_below: float = 0.60,
         mastered_at: float = 0.80,
         limit: int = 5,
+        recent_attempts: dict[str, tuple[int, int]] | None = None,
     ) -> list[Any]: ...
 
     def select_diagnostic_concepts(
@@ -391,10 +392,16 @@ class M3EngineAdapter:
         weak_below: float = 0.60,
         mastered_at: float = 0.80,
         limit: int = 5,
+        recent_attempts: dict[str, tuple[int, int]] | None = None,
     ) -> list[Any]:
         mod = _load_engine_module("dag")
         result: list[Any] = mod.rank_learning_path(
-            nodes, states, weak_below=weak_below, mastered_at=mastered_at, limit=limit
+            nodes,
+            states,
+            weak_below=weak_below,
+            mastered_at=mastered_at,
+            limit=limit,
+            recent_attempts=recent_attempts,
         )
         return result
 

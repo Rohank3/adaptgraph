@@ -183,6 +183,7 @@ class StubEngine:
         weak_below: float = 0.60,
         mastered_at: float = 0.80,
         limit: int = 5,
+        recent_attempts: dict[str, tuple[int, int]] | None = None,
     ) -> list[RankedRecommendationData]:
         root_gaps, downstream = self.find_gaps(nodes, states, weak_below=weak_below)
         root_set = set(root_gaps)
@@ -205,6 +206,11 @@ class StubEngine:
             else:
                 bucket = "developing"
             pct = round(st.mastery_score * 100)
+            recent_correct, recent_total = (
+                recent_attempts.get(cid, (0, st.attempt_count))
+                if recent_attempts is not None
+                else (0, st.attempt_count)
+            )
             recs.append(
                 RankedRecommendationData(
                     concept_id=cid,
@@ -218,8 +224,8 @@ class StubEngine:
                         "concept_id": cid,
                         "concept_title": nodes[cid].title,
                         "mastery_pct": pct,
-                        "recent_correct": 0,
-                        "recent_total": st.attempt_count,
+                        "recent_correct": recent_correct,
+                        "recent_total": recent_total,
                         "weak_prereqs": list(downstream.get(cid, [])),
                         "co_ids": list(nodes[cid].co_ids),
                         "is_persistent_gap": st.is_persistent_gap,
