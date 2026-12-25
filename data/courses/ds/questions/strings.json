@@ -1,0 +1,140 @@
+{
+  "concept_id": "strings",
+  "questions": [
+    {
+      "id": "strings_01",
+      "concept_id": "strings",
+      "difficulty": "easy",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <string>\nint main() {\n    std::string s = \"data\";\n    std::cout << s.size();\n}",
+      "expected_answer": "4",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The string contains four characters.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "strings_02",
+      "concept_id": "strings",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which escape sequence denotes the null character at the end of a C string?",
+      "options": [
+        {
+          "id": "a",
+          "text": "\\n"
+        },
+        {
+          "id": "b",
+          "text": "\\t"
+        },
+        {
+          "id": "c",
+          "text": "\\0"
+        },
+        {
+          "id": "d",
+          "text": "\\r"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "The escape sequence \\0 denotes a character with value zero.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "strings_03",
+      "concept_id": "strings",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <string>\nint main() {\n    std::string s = \"binary\";\n    std::cout << s.substr(1, 3);\n}",
+      "expected_answer": "ina",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The substring starts at index 1 and contains three characters.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "strings_04",
+      "concept_id": "strings",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "When s is a nonempty std::string, which expression using at() throws std::out_of_range?",
+      "options": [
+        {
+          "id": "a",
+          "text": "s.at(0)"
+        },
+        {
+          "id": "b",
+          "text": "s.at(s.size())"
+        },
+        {
+          "id": "c",
+          "text": "s.at(s.size() - 1)"
+        },
+        {
+          "id": "d",
+          "text": "s.at(0u)"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "The last valid character index is size() - 1.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "strings_05",
+      "concept_id": "strings",
+      "difficulty": "hard",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\n#include <cstring>\n#include <string>\nint main() {\n    std::string s(\"ab\\0cd\", 5);\n    std::cout << s.size() << \" \" << std::strlen(s.c_str());\n}",
+      "expected_answer": "5 2",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The explicit length preserves five characters. strlen stops at the embedded null after ab.",
+      "co_ids": [
+        "CO2"
+      ]
+    },
+    {
+      "id": "strings_06",
+      "concept_id": "strings",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "A naive search tests each alignment of a length-m pattern in a length-n string, comparing left to right. What is the tight worst-case number of comparisons for 1 <= m <= n?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n + m)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(m)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n - m + 1)"
+        },
+        {
+          "id": "d",
+          "text": "Theta((n - m + 1)m)"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "There are n - m + 1 alignments. Repeated characters can force all m comparisons at each alignment.",
+      "co_ids": [
+        "CO2"
+      ]
+    }
+  ]
+}

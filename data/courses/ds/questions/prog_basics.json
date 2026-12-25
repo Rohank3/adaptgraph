@@ -1,0 +1,140 @@
+{
+  "concept_id": "prog_basics",
+  "questions": [
+    {
+      "id": "prog_basics_01",
+      "concept_id": "prog_basics",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which C++17 type directly represents true and false?",
+      "options": [
+        {
+          "id": "a",
+          "text": "char"
+        },
+        {
+          "id": "b",
+          "text": "int"
+        },
+        {
+          "id": "c",
+          "text": "bool"
+        },
+        {
+          "id": "d",
+          "text": "double"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "The bool type has the values true and false.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "prog_basics_02",
+      "concept_id": "prog_basics",
+      "difficulty": "easy",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int x = 7;\n    std::cout << x / 2;\n}",
+      "expected_answer": "3",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "Both operands are integers, so division discards the fractional part.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "prog_basics_03",
+      "concept_id": "prog_basics",
+      "difficulty": "medium",
+      "format": "mcq",
+      "prompt": "Which expression evaluates to 2.5 in C++17?",
+      "options": [
+        {
+          "id": "a",
+          "text": "5 / 2"
+        },
+        {
+          "id": "b",
+          "text": "double(5 / 2)"
+        },
+        {
+          "id": "c",
+          "text": "5 % 2"
+        },
+        {
+          "id": "d",
+          "text": "5 / 2.0"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The floating-point divisor converts the operation to floating-point division.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "prog_basics_04",
+      "concept_id": "prog_basics",
+      "difficulty": "medium",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nvoid update(int& n, int copy) { n *= 2; n += copy; }\nint main() {\n    int x = 4;\n    update(x, x);\n    std::cout << x;\n}",
+      "expected_answer": "12",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The copy keeps 4 after n becomes 8, so the final value is 12.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "prog_basics_05",
+      "concept_id": "prog_basics",
+      "difficulty": "hard",
+      "format": "mcq",
+      "prompt": "In C++17, int x = 1; evaluates x > 1 && ++x > 0. What are the Boolean result and final x?",
+      "options": [
+        {
+          "id": "a",
+          "text": "false, 1"
+        },
+        {
+          "id": "b",
+          "text": "false, 2"
+        },
+        {
+          "id": "c",
+          "text": "true, 1"
+        },
+        {
+          "id": "d",
+          "text": "true, 2"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "The left comparison is false. Built-in && skips evaluation of its right operand.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "prog_basics_06",
+      "concept_id": "prog_basics",
+      "difficulty": "hard",
+      "format": "trace_output",
+      "prompt": "What does this C++17 program print?",
+      "code_language": "cpp17",
+      "code_snippet": "#include <iostream>\nint main() {\n    int x = -17;\n    std::cout << x / 5 << \" \" << x % 5;\n}",
+      "expected_answer": "-3 -2",
+      "normalize": "trim_collapse_ws",
+      "solution_explanation": "The quotient truncates toward zero. The remainder satisfies -17 = (-3) * 5 + (-2).",
+      "co_ids": [
+        "CO1"
+      ]
+    }
+  ]
+}

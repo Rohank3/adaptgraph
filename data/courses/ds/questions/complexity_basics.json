@@ -1,0 +1,185 @@
+{
+  "concept_id": "complexity_basics",
+  "questions": [
+    {
+      "id": "complexity_basics_01",
+      "concept_id": "complexity_basics",
+      "difficulty": "easy",
+      "format": "complexity",
+      "prompt": "What is the tight worst-case time to visit each of n elements exactly once with constant work per element?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n^2)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(1)"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "The loop performs n constant-cost steps.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "complexity_basics_02",
+      "concept_id": "complexity_basics",
+      "difficulty": "easy",
+      "format": "mcq",
+      "prompt": "Which expression grows fastest asymptotically as n tends to infinity?",
+      "options": [
+        {
+          "id": "a",
+          "text": "log n"
+        },
+        {
+          "id": "b",
+          "text": "n"
+        },
+        {
+          "id": "c",
+          "text": "n log n"
+        },
+        {
+          "id": "d",
+          "text": "n^2"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "The ratio n^2 / (n log n) grows without bound.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "complexity_basics_03",
+      "concept_id": "complexity_basics",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "An algorithm halves a positive integer n by floor division until it reaches 1. What is its tight running time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(1)"
+        }
+      ],
+      "correct_option_id": "a",
+      "solution_explanation": "After k halvings the value is floor(n / 2^k), so the number of halvings is logarithmic.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "complexity_basics_04",
+      "concept_id": "complexity_basics",
+      "difficulty": "medium",
+      "format": "complexity",
+      "prompt": "An algorithm performs n binary searches of a sorted array of length n. What is the tight worst-case running time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(n^2)"
+        }
+      ],
+      "correct_option_id": "c",
+      "solution_explanation": "Each search can take logarithmic time and n such searches multiply that cost by n.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "complexity_basics_05",
+      "concept_id": "complexity_basics",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "For n a power of 2, the outer loop takes i = 1, 2, 4, ..., n, and each step does i units of work. What is the tight total?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(n log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(n^2)"
+        }
+      ],
+      "correct_option_id": "b",
+      "solution_explanation": "The geometric sum 1 + 2 + ... + n equals 2n - 1.",
+      "co_ids": [
+        "CO1"
+      ]
+    },
+    {
+      "id": "complexity_basics_06",
+      "concept_id": "complexity_basics",
+      "difficulty": "hard",
+      "format": "complexity",
+      "prompt": "What is the tight time bound for T(n) = 2T(n/2) + n with T(1) = 1 and n a power of two?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Theta(n)"
+        },
+        {
+          "id": "b",
+          "text": "Theta(n^2)"
+        },
+        {
+          "id": "c",
+          "text": "Theta(log n)"
+        },
+        {
+          "id": "d",
+          "text": "Theta(n log n)"
+        }
+      ],
+      "correct_option_id": "d",
+      "solution_explanation": "Every internal level contributes n work over log2(n) levels, and the leaves add n.",
+      "co_ids": [
+        "CO1"
+      ]
+    }
+  ]
+}
