@@ -46,12 +46,10 @@ Single source of truth for automation lives in [.github/lanes.json](../.github/l
 - M4 and M5 work against fixture data matching `contracts/api-contract.md` until M2 finishes each endpoint; do not wait idle on backend PRs.
 - M6 edits one file per concept under `data/courses/ds/questions/<concept_id>.json` so reviewers never collide on monolithic JSON files.
 
-## Enabling Required Approvals After Everyone Joins
+## Branch Protection Status
 
-During Day-0 bootstrap, the `main` ruleset sets `required_approving_review_count` to `0` so M1 can merge setup PRs while pending invites are accepted. All 6 handles are already populated in `.github/CODEOWNERS`. Once Arnav, Mayank, Nilanjan, and Saksham accept their invites, bump `protect-main` (`id: 30449994`) to `required_approving_review_count: 1` and `require_code_owner_review: true`, keeping all 6 required status checks intact:
+All 6 collaborators have accepted invites and `.github/CODEOWNERS` lists each lane handle. The `protect-main` ruleset (`id: 30449994`) enforces pull requests, squash-only merges, `required_approving_review_count: 1`, `dismiss_stale_reviews_on_push: true`, strict up-to-date status checks, and all 6 required CI jobs (`backend-ci`, `engine-purity`, `course-pack-check`, `frontend-ci`, `openapi-drift`, `secret-scan`), while `docker-smoke` runs as a 7th workflow check.
 
-```powershell
-gh api --method PUT repos/Rohank3/adaptgraph/rulesets/30449994 --input .github/ruleset-strict.json
-```
+`require_code_owner_review` stays `false` because each line in `.github/CODEOWNERS` names one owner; enabling it without co-listing `@Rohank3` on M2 to M6 entries would block single-owner lane PRs. Co-list `@Rohank3` on those entries before flipping `require_code_owner_review` to `true`.
 
-Delete the temporary JSON file afterward.
+Merged PR branches stay preserved (`delete_branch_on_merge: false`). Do not pass `--delete-branch` to `gh pr merge`.

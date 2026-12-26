@@ -4,11 +4,11 @@ Prerequisite-aware adaptive learning engine for Data Structures (DS), built by t
 
 AdaptGraph tracks per-concept mastery through Bayesian Knowledge Tracing (BKT), traces failures upstream across a 20-node DS prerequisite Directed Acyclic Graph (DAG), adjusts difficulty from recent streaks, and prints plain-English rationales citing attempt evidence. Deterministic Python computes every score and recommendation. An optional LLM adapter rewrites phrasing only and defaults to `none` so the app runs offline with zero API keys.
 
-> **Project status:** Day-0 repository scaffold is live. Contracts, CI guardrails, the 20-node DS DAG metadata, the FastAPI health + LLM adapter skeleton, the Vite/React shell, and Docker Compose are ready for parallel development across the 6 team lanes (`M1` to `M6`). See [docs/TEAM.md](docs/TEAM.md) and open issues.
+> **Project status:** All six lane modules (`M1` to `M6`) are merged on `main`, including the 20-node DS DAG, 120 `cpp17` questions, pure-Python adaptive engine, FastAPI `/api/v1` routes, SQLAlchemy/Alembic schema, and all six React views (with M5 views lazy-loaded in `App.tsx`). Remaining work before the Round 1 freeze (`v0.1.0-round1`) covers Sandbox preset sync (`#36`), live Playwright E2E and updated benchmark docs (`#12`), and optional engine cleanup (`#39`). See [docs/TEAM.md](docs/TEAM.md) and open issues.
 
 ## Key Capabilities (MVP Scope)
 
-- **Subject-agnostic schema, DS-only pack:** Loads courses from JSON (`data/courses/ds/`), starting with a 20-node full-semester DS DAG (`CO1` to `CO6`) and 120 structured C/C++ questions (authored in lane M6).
+- **Subject-agnostic schema, DS-only pack:** Loads courses from JSON (`data/courses/ds/`), starting with a 20-node full-semester DS DAG (`CO1` to `CO6`) and 120 structured `cpp17` questions.
 - **Deterministic adaptive loop:** `DIAGNOSE -> RECOMMEND -> ASSESS -> ADAPT` using BKT (`p_init=0.30`, `p_transit=0.10`, `p_guess=0.20`, `p_slip=0.10`), reverse-DAG root-gap tracing, 3-right/2-wrong difficulty rules, and persistent-gap detection.
 - **Generalized evaluation:** Passwordless learner profiles (`X-Learner-Token`) let any student run Quick (12-item stratified) or Full (20-item) diagnostics. The isolated Judge Sandbox supports uploaded JSON/CSV logs (single or multi-learner), static-ground-truth mastery sliders, and live stateless grading. Optional Alice, Bob, and Carol presets live only under `/sandbox/presets`.
 - **Offline-ready defaults:** `LLM_PROVIDER=none` uses evidence-backed rule templates. PostgreSQL 16 runs via Docker Compose; SQLite handles quick local runs without Docker.
@@ -44,10 +44,12 @@ docs/                     Team runbook, ADRs, design spec, implementation plan
 ```powershell
 Copy-Item .env.example .env
 # Set POSTGRES_PASSWORD in .env, then:
-docker compose up --build
+docker compose up --build -d --wait
+docker compose exec -T api alembic -c alembic/alembic.ini upgrade head
+docker compose exec -T api python -m app.db.seed
 ```
 
-Services bind to `http://localhost:8080` (web UI, proxying `/api`) and `http://localhost:8000/api/v1/health` (API).
+Services bind to `http://localhost:8080` (web UI, proxying `/api`) and `http://localhost:8000/api/v1/health` (API). `python -m app.db.seed` is idempotent across repeated runs.
 
 ### Option 2: Local Dev (No Docker, SQLite fallback)
 
@@ -58,6 +60,8 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
+alembic -c alembic/alembic.ini upgrade head
+python -m app.db.seed
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -78,7 +82,7 @@ On macOS/Linux, replace `Copy-Item` with `cp` and `.\.venv\Scripts\Activate.ps1`
 Run these from the repository root before opening a pull request:
 
 ```powershell
-python data/scripts/validate_course_pack.py data/courses/ds
+python data/scripts/validate_course_pack.py data/courses/ds --require-complete
 python backend/scripts/check_engine_purity.py
 python backend/scripts/check_secrets.py
 python backend/scripts/export_openapi.py --check

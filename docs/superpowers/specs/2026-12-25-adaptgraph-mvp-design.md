@@ -114,8 +114,8 @@ adaptgraph/
 ├── backend/
 │   ├── Dockerfile
 │   ├── pyproject.toml
-│   ├── alembic.ini
 │   ├── alembic/
+│   │   └── alembic.ini
 │   ├── app/
 │   │   ├── main.py                   # M1: app assembly, CORS, router wiring
 │   │   ├── config.py                 # M1: Pydantic Settings from .env
