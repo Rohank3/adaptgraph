@@ -224,6 +224,7 @@ describe("PracticeView", () => {
     expect(screen.getByText("Persistent Gap Flagged")).toBeInTheDocument();
     expect(screen.getByText(/Recent misses: 3 of last 5/i)).toBeInTheDocument();
     expect(screen.getByText("Study Note")).toBeInTheDocument();
+    expect(screen.getByText("Template")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: /a\./i }));
     fireEvent.click(screen.getByRole("button", { name: "Check Answer" }));

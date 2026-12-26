@@ -356,6 +356,7 @@ export function PracticeView({
 
   const currentNode = nodes.find((n) => n.concept_id === activeConcept);
   const currentMastery: ConceptMastery | undefined = profile?.concepts[activeConcept];
+  const currentLearnPathItem = learnpath?.items.find((item) => item.concept_id === activeConcept);
   const directPrereqs = edges
     .filter((e) => e.concept_id === activeConcept)
     .map((e) => e.prereq_id);
@@ -555,6 +556,15 @@ export function PracticeView({
                 </button>
               </div>
               <p className="mt-1 text-sm text-slate-600">{currentNode.description}</p>
+
+              {currentLearnPathItem ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+                  <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                    {currentLearnPathItem.rationale_source === "llm" ? "LLM-phrased" : "Template"}
+                  </span>
+                  <span>{currentLearnPathItem.rationale_text}</span>
+                </div>
+              ) : null}
 
               {showStudyNote ? (
                 <div
