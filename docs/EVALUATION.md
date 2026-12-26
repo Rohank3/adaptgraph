@@ -1,44 +1,74 @@
 # AdaptGraph evaluation
 
-## Verified on the scaffold
+## Verified on integrated `main` (`fa8bd86`)
 
-The checks used Python 3.14.11, Node 22.23.4, Chromium from Playwright, and the scaffold at `4ebc051` as the integration baseline. The complete course pack lives on `data/m6-complete-question-bank`.
+Checks ran locally on Windows 11 with Python 3.11 (`.venv`), Node 24, Playwright 1.66.1 (Chromium v1260), SQLite 3 (temp database migrated with `alembic -c alembic/alembic.ini upgrade head` and double-seeded with `python -m app.db.seed`), and `LLM_PROVIDER=none`.
 
 | Check | Result |
 | --- | --- |
-| Complete DS validator | 120 questions for 20 concepts. Each concept has 2 easy, 2 medium, and 2 hard items. |
-| C++17 trace verification | All 32 snippets compiled with strict warnings and undefined-behavior traps enabled. All outputs matched the normalized answer keys. |
-| Fixture validation | 5 presets covering all 20 concepts. Both JSON and CSV pairs agree on 6 single-learner and 8 cohort events. |
-| Backend tests | 26 passed on the QA branch. 27 passed with the complete question bank and QA changes combined. |
-| Frontend checks | 2 unit tests passed. Lint, type checks, and production build passed. |
-| Dependency audit | Frontend and Playwright npm audits found 0 vulnerabilities. pip-audit reported `PYSEC-2026-1845` for pytest 8.4.2, a development dependency under the existing `pytest<9.0` constraint. |
-| Live benchmark | `POST /api/v1/learners` returned HTTP 404. The run stopped before collecting latency or simulation results. |
-| Playwright smoke | Chromium started. `GET /api/v1/courses/ds/graph` returned HTTP 404 at the smoke test’s entry check. |
+| Complete DS validator (`--require-complete`) | Passed: 20 concepts, 34 edges, 120 `cpp17` questions (2 easy, 2 medium, 2 hard per concept). |
+| C++17 trace verification (PR `#18`, `#20`) | All 32 snippets compiled with strict warnings and UB traps; outputs matched answer keys. |
+| Fixture validation | 5 presets covering all 20 concepts; JSON and CSV pairs agree on 6 single-learner and 8 cohort events. |
+| Backend checks (`ruff`, `mypy`, `pytest`) | Passed on `1c24c0b`: 79 passed, 0 mypy errors in 42 files. |
+| Guardrails | `check_engine_purity.py`, `check_secrets.py`, and `export_openapi.py --check` passed. |
+| Frontend checks | Passed on `9f4a83f`: lint, typecheck, 50/50 tests (zero stderr warnings), code-split build (`index` chunk `332.65 kB`), 0 npm audit vulnerabilities. |
+| `pytest` advisory (`PYSEC-2026-1845`) | Resolved in PR `#24` (`pytest>=9.0.3,<10.0`). |
+| Live static benchmark (SQLite, seed `42`) | Passed (exit `0`): DAG validity `1.0`, weak F1 `0.712`, root-gap F1 `0.451`, all P95 `< 8 ms` (target `< 500 ms`). |
+| Live Playwright E2E (`tests/e2e`) | Passed (`1 passed in 3.6s`): onboarding, 12-item Quick Diagnostic, React Flow node click and drawer, Practice grading (`bkt_after > bkt_before` + explanation), and Sandbox JSON replay. |
+| Postgres 16 `docker-smoke` (CI) | Passed on PR `#43` (run `51917512489`). Local Postgres benchmark remains pending Docker Desktop startup. |
 
-## Static mastery benchmark
+## Static mastery benchmark results
 
-Run against a complete local stack with a seeded disposable database and `LLM_PROVIDER=none`. The benchmark creates one synthetic learner profile for the authenticated endpoint timings.
+Command run against the seeded disposable SQLite API (`LLM_PROVIDER=none`):
 
 ```text
 python backend/tests/eval/benchmark.py --base-url http://127.0.0.1:8000/api/v1
 ```
 
-With seed 42, the benchmark draws a fixed vector of 20 independent mastery probabilities for each of 100 learners. It asks the Sandbox simulator for three responses per concept using the course defaults and the simulator’s guess and slip model. The three named sanity presets appear separately in the JSON report.
+With seed `42`, `benchmark.py` samples 100 static 20-concept mastery vectors (`attempts_per_concept=3`) through `POST /api/v1/sandbox/simulate` plus the 3 named presets (`alice`, `bob`, `carol`), and runs 30 sequential requests per read/replay endpoint (103 for simulate).
 
-The report averages precision, recall, and F1 across the 100 learners for all weak concepts and root gaps. A weak concept has mastery below 0.60. A root gap also has zero weak direct prerequisites. The report includes the five runs with the lowest root-gap F1 and identifies runs where recommendation DAG validity falls below 100%.
+### Detection accuracy (N=100 random learners, `attempts_per_concept=3`)
 
-For core read and replay endpoints, the harness makes 30 sequential requests per endpoint. Simulation latency uses the 103 simulation calls. The report uses the median for P50 and nearest rank for P95. The benchmark exits unsuccessfully on an unexpected API response, any invalid DAG run, or any endpoint with P95 at or above 500 ms. The timings apply to the tested stack under sequential load.
+| Metric | Precision | Recall | F1 |
+| --- | --- | --- | --- |
+| Weak concept detection (`< 0.60`) | `0.826` | `0.644` | `0.712` |
+| Root-gap detection | `0.487` | `0.487` | `0.451` |
+| Recommendation DAG validity | `1.000` | `1.000` | `1.000` (`invalid_dag_runs: []`) |
+
+Five runs scored `0.0` on root-gap F1 (`random_005`, `random_006`, `random_007`, `random_032`, `random_035`).
+
+### Named sanity presets (API response, `seed=42`, `attempts_per_concept=3`)
+
+| Preset | Weak P / R / F1 | Root-gap P / R / F1 | DAG validity |
+| --- | --- | --- | --- |
+| `alice` | `1.000` / `0.500` / `0.667` | `0.000` / `0.000` / `0.000` | `1.000` |
+| `bob` | `0.667` / `0.667` / `0.667` | `0.667` / `1.000` / `0.800` | `1.000` |
+| `carol` | `0.667` / `0.500` / `0.571` | `0.000` / `0.000` / `0.000` | `1.000` |
+
+*Open issue note (`#36`):* `backend/app/api/sandbox.py` currently serves hardcoded `_SANDBOX_PRESETS` whose `true_mastery` maps diverge from `data/fixtures/presets.json`. The preset scores above reflect the fixture vectors sent directly by `benchmark.py`. Re-run after M2 loads presets from `data/fixtures/presets.json`.
+
+### API latency (SQLite, sequential load)
+
+| Endpoint | Samples | P50 (ms) | P95 (ms) | `< 500 ms` target |
+| --- | --- | --- | --- | --- |
+| `GET /courses/ds/graph` | 30 | `3.303` | `3.898` | Pass |
+| `GET /learners/:id/profile` | 30 | `4.059` | `4.532` | Pass |
+| `GET /learners/:id/diagnostic?mode=quick` | 30 | `6.285` | `7.265` | Pass |
+| `GET /learners/:id/learnpath` | 30 | `5.974` | `6.832` | Pass |
+| `GET /learners/:id/progress` | 30 | `3.165` | `4.206` | Pass |
+| `POST /sandbox/replay` | 30 | `4.071` | `4.531` | Pass |
+| `POST /sandbox/simulate` | 103 | `6.150` | `6.512` | Pass |
 
 ### Limitations
 
-- Synthetic mastery remains fixed throughout each run. Gap-detection scores measure agreement with the synthetic labels. Learning impact requires real learner data.
-- Independent draws allow strong advanced concepts with weak prerequisites. The named profiles exercise handpicked gap patterns alongside those randomized runs.
-- Three responses per concept leave room for guessing and slips. An incorrectly classified prerequisite can change which downstream weakness appears as a root gap.
-- SQLite and Docker/Postgres timings should be recorded separately after integration.
+- Synthetic mastery stays fixed throughout each run. Gap-detection scores measure agreement with synthetic labels, not real student learning gains.
+- Independent draws allow strong advanced concepts with weak prerequisites. Named profiles test curated patterns alongside random vectors.
+- Three responses per concept with `p_guess=0.20` and `p_slip=0.10` allow a single slip or guess on a root node to move root-gap attribution downstream, driving root-gap F1 down to `0.451`.
+- Latency numbers reflect a fresh local SQLite database under sequential load; populated-learner and Docker Postgres 16 timings should be appended after `#36` lands.
 
 ## Playwright smoke
 
-Start the seeded stack, then run these commands from `tests/e2e`.
+Start the seeded API (`:8000`) and frontend (`:5173` or nginx `:8080`), then run from `tests/e2e`:
 
 ```text
 npm ci
@@ -47,30 +77,22 @@ npm run typecheck
 npm test
 ```
 
-The default base URL is `http://127.0.0.1:8080`. Set `E2E_BASE_URL` when using the Vite dev server. The smoke suite uses the checked-in course answers to exercise onboarding, all twelve Quick Diagnostic questions, a Concept Map node, one Practice answer with a visible explanation, and Sandbox JSON replay. Verify the accessible control names once the M4 and M5 views are available.
+Default base URL is `http://127.0.0.1:8080`; set `E2E_BASE_URL=http://127.0.0.1:5173` when using Vite dev server. `learner-flow.spec.ts` selects radio options by `name` and `value` (avoiding short numeric text collisions), clicks the `.react-flow__node[data-id="prog_basics"]` node directly, asserts `Prerequisites` heading and `bkt_after > bkt_before` with visible explanation, and replays `data/fixtures/sample_single_replay.json`.
 
-## Cross-lane handoffs
+## Resolved handoffs
 
-### M6 → M1 · Complete-pack CI gate
-
-Target `.github/workflows/ci.yml`, job `course-pack-check`. After the full bank merges, add `--require-complete` to the validator command. The job should pass for the complete bank and fail for a pack with any missing question file or difficulty shortfall. This blocks the CI acceptance criterion in [#11](https://github.com/Rohank3/adaptgraph/issues/11).
-
-### M6 → M1 · pytest development dependency
-
-Target `backend/pyproject.toml`, `project.optional-dependencies.dev`. The installed pytest 8.4.2 matches the current constraint and the audit lists 9.0.3 as a fixed release for `PYSEC-2026-1845`. Update the constraint to an audited release and rerun backend CI and pip-audit. M6 content and fixtures can be reviewed independently.
-
-### M6 → M2, M3, M4, and M5 · Live evaluation
-
-The benchmark needs the seeded DS graph, learner routes, and Sandbox replay and simulation to meet the v1 API contract. The smoke test also needs the onboarding, diagnostic, practice, Concept Map, and Sandbox views. Once integrated, run both commands above and record actual P50, P95, weak-detection scores, root-gap scores, DAG validity, and any failing seeds in [#12](https://github.com/Rohank3/adaptgraph/issues/12).
+- **M6 to M1 (`--require-complete` CI gate):** Completed in PR `#24` (`.github/workflows/ci.yml`).
+- **M6 to M1 (`pytest` advisory `PYSEC-2026-1845`):** Completed in PR `#24` (`backend/pyproject.toml`).
+- **Remaining cross-lane follow-up:** M2 issue `#36` (load Sandbox presets from `data/fixtures/presets.json`).
 
 ## Round 1 demo script
 
 | Time | Presenter action |
 | --- | --- |
-| 0:00–1:00 | Explain how a single DS assessment can miss the prerequisite causing a later error. Open the local dashboard. |
-| 1:00–3:00 | Create a synthetic profile and complete Quick Diagnostic. Skip one uncertain question and show the observed and inferred counts on the dashboard. |
-| 3:00–4:30 | Open the Concept Map. Click a weak node and read its prerequisite chain and course outcome. Compare a root gap with a downstream gap where the learner’s results show both. |
-| 4:30–6:00 | Open Practice from the map. Answer an item and show the explanation, mastery update, and difficulty. Open Progress and identify the recorded attempt. |
-| 6:00–8:00 | Paste the bundled single-learner JSON in Sandbox and run replay. Show the skip, practice misses, and reassessment steps. Upload the cohort CSV to demonstrate grouping. |
-| 8:00–9:00 | Run the static simulator with a named preset. Explain the weak and root-gap scores using the benchmark from the integrated stack, if available. |
-| 9:00–10:00 | Recap the prerequisite-aware loop and show that the workflow runs with the template rationale provider. Reserve the remaining time for questions. |
+| 0:00 to 1:00 | Explain how a single DS assessment can miss the prerequisite causing a later error. Open the local dashboard. |
+| 1:00 to 3:00 | Create a synthetic profile and complete Quick Diagnostic. Skip one uncertain question and show the observed and inferred counts on the dashboard. |
+| 3:00 to 4:30 | Open the Concept Map. Click a weak node and read its prerequisite chain and course outcome. Compare a root gap with a downstream gap where results show both. |
+| 4:30 to 6:00 | Open Practice from the map. Answer an item and show the explanation, mastery update, and difficulty. Open Progress and identify the recorded attempt. |
+| 6:00 to 8:00 | Paste the bundled single-learner JSON in Sandbox and run replay. Show the skip, practice misses, and reassessment steps. Upload the cohort CSV to demonstrate grouping. |
+| 8:00 to 9:00 | Run the static simulator with a named preset. Cite the weak and root-gap scores from the live benchmark table above. |
+| 9:00 to 10:00 | Recap the prerequisite-aware loop and confirm `LLM_PROVIDER=none` offline template mode. Reserve remaining time for questions. |
