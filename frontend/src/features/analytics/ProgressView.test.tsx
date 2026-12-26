@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMockModeEnabled } from "../../api/client";
 import { MOCK_DS_COURSE, MOCK_DS_EDGES, MOCK_DS_NODES } from "../../api/mockData";
@@ -11,6 +12,23 @@ import {
   summarizeDeltas,
 } from "./progressData";
 import { ProgressView } from "./ProgressView";
+
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children?: ReactNode }) => (
+      <div style={{ width: 640, height: 320 }}>
+        {isValidElement(children)
+          ? cloneElement(children as ReactElement<{ width?: number; height?: number }>, {
+              width: 640,
+              height: 320,
+            })
+          : children}
+      </div>
+    ),
+  };
+});
 
 class ResizeObserverStub {
   observe() {}
@@ -128,24 +146,26 @@ describe("ProgressView", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows empty state when no learner profile is active", () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockImplementation(async () =>
-        mockJsonResponse({
-          status: "ok",
-          version: "0.1.0",
-          llm_provider: "none",
-          database: "sqlite",
-        }),
-      ),
+  it("shows empty state when no learner profile is active", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () =>
+      mockJsonResponse({
+        status: "ok",
+        version: "0.1.0",
+        llm_provider: "none",
+        database: "sqlite",
+      }),
     );
+    vi.stubGlobal("fetch", fetchMock);
     const onStart = vi.fn();
     render(
       <SessionProvider>
         <ProgressView onStartDiagnostic={onStart} />
       </SessionProvider>,
     );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.getByText("No active learner profile")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Go to Diagnostic" }));
     expect(onStart).toHaveBeenCalledTimes(1);
