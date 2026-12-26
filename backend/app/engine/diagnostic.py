@@ -28,10 +28,10 @@ def select_diagnostic_concepts(
     and maximizing branch/course-outcome coverage across the DAG.
     """
     topo_order = validate_acyclic(nodes)
+    if mode not in ("quick", "full"):
+        raise ValueError(f"Unsupported diagnostic mode: {mode!r}.")
     if mode == "full" or len(topo_order) <= QUICK_DIAGNOSTIC_SIZE:
         return topo_order
-    if mode != "quick":
-        raise ValueError(f"Unsupported diagnostic mode: {mode!r}.")
 
     fanout = compute_downstream_fanout(nodes)
     by_tier: dict[int, list[str]] = defaultdict(list)

@@ -33,6 +33,19 @@ def test_select_diagnostic_quick_is_stratified_and_deterministic(
     assert cos_covered == {"CO1", "CO2", "CO3", "CO4", "CO5", "CO6"}
 
 
+def test_select_diagnostic_rejects_invalid_mode_on_small_dag() -> None:
+    small_nodes = {
+        "a": ConceptNode(
+            concept_id="a", title="A", tier=0, co_ids=("CO1",), prereq_ids=()
+        ),
+        "b": ConceptNode(
+            concept_id="b", title="B", tier=1, co_ids=("CO1",), prereq_ids=("a",)
+        ),
+    }
+    with pytest.raises(ValueError, match="Unsupported diagnostic mode"):
+        select_diagnostic_concepts(small_nodes, "invalid")  # type: ignore[arg-type]
+
+
 def test_initial_difficulty_thresholds() -> None:
     assert initial_difficulty_from_mastery(0.01) == "easy"
     assert initial_difficulty_from_mastery(0.4999) == "easy"
