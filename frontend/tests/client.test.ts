@@ -4,9 +4,11 @@ import {
   createLearner,
   fetchDiagnosticQuestions,
   fetchLearnerProfile,
+  fetchProgress,
   isMockModeEnabled,
   setMockModeEnabled,
   submitDiagnostic,
+  submitPracticeAnswer,
 } from "../src/api/client";
 import { MOCK_DS_NODES, MOCK_QUICK_CONCEPT_IDS } from "../src/api/mockData";
 
@@ -150,6 +152,31 @@ describe("Typed API client", () => {
       learner.session_token,
     );
     expect(persistedProfile.summary.observed_count).toBe(12);
+
+    await submitPracticeAnswer(learner.learner_id, learner.session_token, {
+      question_id: "prog_basics_01",
+      answer: "7",
+      mode: "practice",
+      is_repeat: true,
+    });
+
+    const progress = await fetchProgress(learner.learner_id, learner.session_token);
+    expect(progress.series).toHaveLength(13);
+    expect(progress.deltas).toHaveLength(12);
+    const progDelta = progress.deltas.find((d) => d.concept_id === "prog_basics");
+    expect(progDelta).toBeDefined();
+    expect(progDelta?.attempt_count).toBe(2);
+    expect(progDelta?.delta).toBeCloseTo(
+      (progDelta?.latest_bkt ?? 0) - (progDelta?.pre_bkt ?? 0),
+      4,
+    );
+    expect(progress.co_accuracy).toHaveLength(6);
+    const co1 = progress.co_accuracy.find((c) => c.code === "CO1");
+    expect(co1?.total_count).toBeGreaterThan(0);
+    expect(co1?.correct_count).toBe(1);
+    const co5 = progress.co_accuracy.find((c) => c.code === "CO5");
+    expect(co5?.total_count).toBe(1);
+    expect(co5?.accuracy).toBe(0);
   });
 
   it("falls back to in-memory mock preference when localStorage throws", () => {

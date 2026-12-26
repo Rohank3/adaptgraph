@@ -1,3 +1,4 @@
+import { cloneElement, isValidElement, type ReactElement } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMockModeEnabled } from "../src/api/client";
@@ -5,6 +6,26 @@ import { MOCK_DS_EDGES, MOCK_DS_NODES } from "../src/api/mockData";
 import { SessionProvider } from "../src/api/session";
 import { useSession } from "../src/api/sessionContext";
 import { DashboardView } from "../src/features/profile/DashboardView";
+
+vi.mock("recharts", async () => {
+  const actual = await vi.importActual<typeof import("recharts")>("recharts");
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: ReactElement }) =>
+      isValidElement(children)
+        ? cloneElement(children as ReactElement<{ width?: number; height?: number }>, {
+            width: 640,
+            height: 240,
+          })
+        : children,
+  };
+});
+
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
 
 function seedStoredLearner() {
   window.localStorage.setItem(
@@ -53,6 +74,7 @@ describe("DashboardView", () => {
   beforeEach(() => {
     window.localStorage.clear();
     setMockModeEnabled(false);
+    vi.stubGlobal("ResizeObserver", ResizeObserverStub);
   });
 
   afterEach(() => {
@@ -175,9 +197,14 @@ describe("DashboardView", () => {
 
     expect(screen.getByText("Observed Root Gap")).toBeInTheDocument();
     expect(screen.getByText("LLM-phrased")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("Concept Mastery Overview")).toBeInTheDocument();
+    });
     expect(
       screen.getByText("Arrays and Indexing sits at 31% mastery across 3 attempts."),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/30% \(Unassessed\)/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText("--").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Start Next Topic" }));
     expect(onPracticeConcept).toHaveBeenCalledWith("arrays_indexing");

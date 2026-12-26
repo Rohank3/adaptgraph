@@ -661,10 +661,59 @@ export const mockApi = {
 
   async fetchProgress(learnerId: string, token: string): Promise<ProgressResponse> {
     const state = getOrSeedMockLearner(learnerId, token);
+    const orderedSeries = [...state.series].sort(
+      (a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp),
+    );
+
+    const perConcept = new Map<string, number[]>();
+    const coTotal = new Map<string, number>();
+    const coCorrect = new Map<string, number>();
+
+    for (const point of orderedSeries) {
+      const scores = perConcept.get(point.concept_id) ?? [];
+      scores.push(point.bkt_after);
+      perConcept.set(point.concept_id, scores);
+
+      const node = MOCK_DS_NODES.find((n) => n.concept_id === point.concept_id);
+      for (const coCode of node?.co_ids ?? []) {
+        coTotal.set(coCode, (coTotal.get(coCode) ?? 0) + 1);
+        if (point.is_correct) {
+          coCorrect.set(coCode, (coCorrect.get(coCode) ?? 0) + 1);
+        }
+      }
+    }
+
+    const deltas = Array.from(perConcept.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([conceptId, scores]) => {
+        const pre = Number(scores[0].toFixed(4));
+        const latest = Number(scores[scores.length - 1].toFixed(4));
+        return {
+          concept_id: conceptId,
+          pre_bkt: pre,
+          latest_bkt: latest,
+          delta: Number((latest - pre).toFixed(4)),
+          attempt_count: scores.length,
+        };
+      });
+
+    const coAccuracy = [...MOCK_DS_COURSE.course_outcomes]
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .map((outcome) => {
+        const total = coTotal.get(outcome.code) ?? 0;
+        const correct = coCorrect.get(outcome.code) ?? 0;
+        return {
+          code: outcome.code,
+          correct_count: correct,
+          total_count: total,
+          accuracy: total > 0 ? Number((correct / total).toFixed(4)) : null,
+        };
+      });
+
     return {
-      series: state.series,
-      deltas: [],
-      co_accuracy: [],
+      series: orderedSeries,
+      deltas,
+      co_accuracy: coAccuracy,
     };
   },
 };

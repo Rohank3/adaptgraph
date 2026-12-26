@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   fetchCourseGraph,
   fetchLearnerProfile,
   fetchLearnPath,
 } from "../../api/client";
+import type { MasteryChartDatum } from "./MasteryBarChart";
+
+const MasteryBarChart = lazy(() =>
+  import("./MasteryBarChart").then((m) => ({ default: m.MasteryBarChart })),
+);
 import { useSession } from "../../api/sessionContext";
 import type {
   ConceptNode,
@@ -52,7 +57,7 @@ function statusLabel(status: MasteryStatus): { label: string; style: string } {
 
 function masteryBandLabel(score: number, status: MasteryStatus): { label: string; style: string } {
   if (status === "unseen") {
-    return { label: "Unassessed", style: "text-slate-600" };
+    return { label: "Unseen", style: "text-slate-600" };
   }
   if (score >= 0.8) {
     return { label: "Mastered", style: "text-emerald-800" };
@@ -184,6 +189,22 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
   const orderedNodes = [...nodes].sort(
     (a, b) => a.tier - b.tier || a.concept_id.localeCompare(b.concept_id),
   );
+
+  const masteryChartData: MasteryChartDatum[] = orderedNodes
+    .map((node) => {
+      const m = profile.concepts[node.concept_id];
+      if (!m || m.status === "unseen") return null;
+      return {
+        conceptId: node.concept_id,
+        title: node.title,
+        shortLabel:
+          node.title.length > 14 ? `${node.title.slice(0, 12)}...` : node.title,
+        masteryPct: Math.round(m.mastery_score * 100),
+        status: m.status,
+        score: m.mastery_score,
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
   return (
     <div className="space-y-6">
@@ -395,6 +416,47 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
         )}
       </section>
 
+      {profile && masteryChartData.length > 0 ? (
+        <section
+          aria-labelledby="mastery-chart-heading"
+          className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="mastery-chart-heading" className="text-lg font-semibold text-slate-900">
+                Concept Mastery Overview
+              </h3>
+              <p className="mt-0.5 text-sm text-slate-600">
+                Observed and inferred BKT probabilities across assessed DS concepts (weak &lt; 60%,
+                mastered &ge; 80%).
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs text-slate-700">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#047857]" aria-hidden="true" />
+                Mastered
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#0284c7]" aria-hidden="true" />
+                Developing
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#b91c1c]" aria-hidden="true" />
+                Weak
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#6366f1]" aria-hidden="true" />
+                Inferred
+              </span>
+            </div>
+          </div>
+
+          <Suspense fallback={<div className="mt-4 h-64 animate-pulse rounded-md bg-slate-100" />}>
+            <MasteryBarChart data={masteryChartData} />
+          </Suspense>
+        </section>
+      ) : null}
+
       {profile ? (
         <section
           aria-labelledby="co-heading"
@@ -496,7 +558,9 @@ export function DashboardView({ onStartDiagnostic, onPracticeConcept }: Dashboar
                       </td>
                       <td className="py-2.5 pr-4">
                         <span className={`font-semibold ${band.style}`}>
-                          {Math.round(score * 100)}% ({band.label})
+                          {status === "unseen"
+                            ? "--"
+                            : `${Math.round(score * 100)}% (${band.label})`}
                         </span>
                       </td>
                       <td className="py-2.5 pr-4 capitalize text-slate-700">

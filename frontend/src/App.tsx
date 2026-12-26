@@ -1,10 +1,21 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { SessionProvider } from "./api/session";
 import { useSession } from "./api/sessionContext";
 import { Layout, NAV_ITEMS, type NavId } from "./components/Layout";
+import { LoadingSkeleton } from "./components/StatusStates";
 import { DiagnosticView } from "./features/diagnostic/DiagnosticView";
 import { PracticeView } from "./features/practice/PracticeView";
 import { DashboardView } from "./features/profile/DashboardView";
+
+const ConceptMapView = lazy(() =>
+  import("./features/graph/ConceptMapView").then((m) => ({ default: m.ConceptMapView })),
+);
+const ProgressView = lazy(() =>
+  import("./features/analytics/ProgressView").then((m) => ({ default: m.ProgressView })),
+);
+const SandboxView = lazy(() =>
+  import("./features/sandbox/SandboxView").then((m) => ({ default: m.SandboxView })),
+);
 
 function navFromPathname(pathname: string): { nav: NavId; practiceSlug?: string } {
   const clean = pathname.replace(/\/+$/, "") || "/";
@@ -56,8 +67,6 @@ function AppContent() {
     document.title = `${current.label} | AdaptGraph`;
   }, [route.nav]);
 
-  const currentItem = NAV_ITEMS.find((item) => item.id === route.nav) ?? NAV_ITEMS[0];
-
   return (
     <Layout activeNav={route.nav} onNavigate={(id) => navigate(id)}>
       {route.nav === "dashboard" ? (
@@ -86,18 +95,28 @@ function AppContent() {
         />
       ) : null}
 
-      {route.nav === "map" || route.nav === "progress" || route.nav === "sandbox" ? (
-        <section
-          aria-labelledby="view-heading"
-          className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs"
-        >
-          <h2 id="view-heading" className="text-xl font-semibold text-slate-900">
-            {currentItem.label}
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            View slot ready for lane <span className="font-mono font-medium">{currentItem.lane}</span>.
-          </p>
-        </section>
+      {route.nav === "map" ? (
+        <Suspense fallback={<LoadingSkeleton label="Loading DS Concept Map..." />}>
+          <ConceptMapView
+            key={viewKey}
+            onPracticeConcept={(slug) => navigate("practice", slug)}
+          />
+        </Suspense>
+      ) : null}
+
+      {route.nav === "progress" ? (
+        <Suspense fallback={<LoadingSkeleton label="Loading Progress Analytics..." />}>
+          <ProgressView
+            key={viewKey}
+            onStartDiagnostic={() => navigate("diagnostic")}
+          />
+        </Suspense>
+      ) : null}
+
+      {route.nav === "sandbox" ? (
+        <Suspense fallback={<LoadingSkeleton label="Loading Judge Sandbox..." />}>
+          <SandboxView key={viewKey} />
+        </Suspense>
       ) : null}
     </Layout>
   );
