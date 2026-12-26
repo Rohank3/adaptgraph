@@ -236,7 +236,7 @@ def rank_learning_path(
             bucket=bucket,
             streak_wrong=state.consecutive_wrong,
         )
-        text = render_template_rationale(facts)
+        text = render_template_rationale(facts, weak_below=weak_below)
         recommendations.append(
             RankedRecommendation(
                 concept_id=cid,

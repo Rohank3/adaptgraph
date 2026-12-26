@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.engine.types import MasteryStatus
+from app.engine.types import DEFAULT_WEAK_BELOW, MasteryStatus
 
 __all__ = [
     "build_rationale_facts",
@@ -58,7 +58,9 @@ def _as_str_list(value: object) -> list[str]:
     return []
 
 
-def render_template_rationale(facts: dict[str, object]) -> str:
+def render_template_rationale(
+    facts: dict[str, object], *, weak_below: float = DEFAULT_WEAK_BELOW
+) -> str:
     """Render plain active-voice explanation from structured RationaleFacts."""
     title = str(facts.get("concept_title") or facts.get("concept_id") or "This concept")
     mastery_pct = _as_int(facts.get("mastery_pct"), 0)
@@ -87,7 +89,7 @@ def render_template_rationale(facts: dict[str, object]) -> str:
     if weak_prereqs:
         label = "Weak prerequisite" if len(weak_prereqs) == 1 else "Weak prerequisites"
         parts.append(f"{label}: {', '.join(weak_prereqs)}.")
-    elif status == "observed" and mastery_pct < 60:
+    elif status == "observed" and mastery_pct < round(weak_below * 100):
         parts.append("No direct prerequisite is weak, so review this concept directly.")
 
     if co_ids:

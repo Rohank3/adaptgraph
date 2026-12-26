@@ -35,6 +35,47 @@ def test_rationale_template_cites_facts_without_em_dashes() -> None:
     assert "\u2014" not in text
 
 
+def test_rationale_template_respects_custom_weak_below() -> None:
+    facts = build_rationale_facts(
+        concept_id="arrays_indexing",
+        concept_title="Arrays and Indexing",
+        mastery_score=0.65,
+        status="observed",
+    )
+    assert "No direct prerequisite is weak" not in render_template_rationale(facts)
+    assert "No direct prerequisite is weak" in render_template_rationale(
+        facts, weak_below=0.70
+    )
+
+
+def test_replay_status_counts_transition_unseen_to_inferred(
+    ds_nodes: dict[str, ConceptNode],
+) -> None:
+    empty_result = replay_attempts(ds_nodes, [])
+    empty_summary = empty_result["dag_summary"]
+    assert isinstance(empty_summary, dict)
+    assert empty_summary["observed_count"] == 0
+    assert empty_summary["inferred_count"] == 0
+    assert empty_summary["unseen_count"] == len(ds_nodes)
+
+    one_result = replay_attempts(
+        ds_nodes,
+        [
+            AttemptEvent(
+                concept_id="prog_basics",
+                difficulty="easy",
+                is_correct=True,
+                mode="diagnostic_quick",
+            )
+        ],
+    )
+    one_summary = one_result["dag_summary"]
+    assert isinstance(one_summary, dict)
+    assert one_summary["observed_count"] == 1
+    assert one_summary["inferred_count"] == len(ds_nodes) - 1
+    assert one_summary["unseen_count"] == 0
+
+
 def test_replay_single_fixture_exercises_skip_persistence_and_reassess_clear(
     ds_nodes: dict[str, ConceptNode],
     sample_single_log: dict[str, Any],
