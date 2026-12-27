@@ -1,6 +1,6 @@
 # AdaptGraph evaluation
 
-## Verified on integrated `main` (`fa8bd86`)
+## Verified on integrated `main` (`a067b52`)
 
 Checks ran locally on Windows 11 with Python 3.11 (`.venv`), Node 24, Playwright 1.66.1 (Chromium v1260), SQLite 3 (temp database migrated with `alembic -c alembic/alembic.ini upgrade head` and double-seeded with `python -m app.db.seed`), and `LLM_PROVIDER=none`.
 
@@ -9,13 +9,14 @@ Checks ran locally on Windows 11 with Python 3.11 (`.venv`), Node 24, Playwright
 | Complete DS validator (`--require-complete`) | Passed: 20 concepts, 34 edges, 120 `cpp17` questions (2 easy, 2 medium, 2 hard per concept). |
 | C++17 trace verification (PR `#18`, `#20`) | All 32 snippets compiled with strict warnings and UB traps; outputs matched answer keys. |
 | Fixture validation | 5 presets covering all 20 concepts; JSON and CSV pairs agree on 6 single-learner and 8 cohort events. |
-| Backend checks (`ruff`, `mypy`, `pytest`) | Passed on `1c24c0b`: 79 passed, 0 mypy errors in 42 files. |
+| Backend checks (`ruff`, `mypy`, `pytest`) | Passed on `a067b52`: 84 passed, 1 warning (Alembic warnings cleared), 0 mypy errors in 42 files. |
 | Guardrails | `check_engine_purity.py`, `check_secrets.py`, and `export_openapi.py --check` passed. |
-| Frontend checks | Passed on `9f4a83f`: lint, typecheck, 50/50 tests (zero stderr warnings), code-split build (`index` chunk `332.65 kB`), 0 npm audit vulnerabilities. |
+| Frontend checks | Passed on `a067b52`: lint, typecheck, 50/50 tests (zero stderr warnings), code-split build (`index` chunk `332.65 kB`), 0 npm audit vulnerabilities. |
 | `pytest` advisory (`PYSEC-2026-1845`) | Resolved in PR `#24` (`pytest>=9.0.3,<10.0`). |
-| Live static benchmark (SQLite, seed `42`) | Passed (exit `0`): DAG validity `1.0`, weak F1 `0.712`, root-gap F1 `0.451`, all P95 `< 8 ms` (target `< 500 ms`). |
-| Live Playwright E2E (`tests/e2e`) | Passed (`1 passed in 3.6s`): onboarding, 12-item Quick Diagnostic, React Flow node click and drawer, Practice grading (`bkt_after > bkt_before` + explanation), and Sandbox JSON replay. |
-| Postgres 16 `docker-smoke` (CI) | Passed on PR `#43` (run `51917512489`). Local Postgres benchmark remains pending Docker Desktop startup. |
+| Live static benchmark (SQLite, seed `42`) | Passed (exit `0`): DAG validity `1.0`, weak F1 `0.712`, root-gap F1 `0.451`, all P95 `< 17 ms` (target `< 500 ms`). |
+| Sandbox preset parity (`#36`) | Passed live: `GET /api/v1/sandbox/presets` matches `data/fixtures/presets.json` verbatim (5/5 presets). |
+| Live Playwright E2E (`tests/e2e`) | Passed (`1 passed in 5.5s`): onboarding, 12-item Quick Diagnostic, React Flow node click and drawer, Practice grading (`bkt_after > bkt_before` + explanation), and Sandbox JSON replay. |
+| Postgres 16 `docker-smoke` (CI) | Passed on PR `#46` (run `52125506795`). Local Postgres benchmark remains pending Docker Desktop startup. |
 
 ## Static mastery benchmark results
 
@@ -45,19 +46,19 @@ Five runs scored `0.0` on root-gap F1 (`random_005`, `random_006`, `random_007`,
 | `bob` | `0.667` / `0.667` / `0.667` | `0.667` / `1.000` / `0.800` | `1.000` |
 | `carol` | `0.667` / `0.500` / `0.571` | `0.000` / `0.000` / `0.000` | `1.000` |
 
-*Open issue note (`#36`):* `backend/app/api/sandbox.py` currently serves hardcoded `_SANDBOX_PRESETS` whose `true_mastery` maps diverge from `data/fixtures/presets.json`. The preset scores above reflect the fixture vectors sent directly by `benchmark.py`. Re-run after M2 loads presets from `data/fixtures/presets.json`.
+*Preset parity verified (`#36`):* `backend/app/api/sandbox.py` loads presets directly from `data/fixtures/presets.json` (verified exact 5/5 match on `a067b52`).
 
 ### API latency (SQLite, sequential load)
 
 | Endpoint | Samples | P50 (ms) | P95 (ms) | `< 500 ms` target |
 | --- | --- | --- | --- | --- |
-| `GET /courses/ds/graph` | 30 | `3.303` | `3.898` | Pass |
-| `GET /learners/:id/profile` | 30 | `4.059` | `4.532` | Pass |
-| `GET /learners/:id/diagnostic?mode=quick` | 30 | `6.285` | `7.265` | Pass |
-| `GET /learners/:id/learnpath` | 30 | `5.974` | `6.832` | Pass |
-| `GET /learners/:id/progress` | 30 | `3.165` | `4.206` | Pass |
-| `POST /sandbox/replay` | 30 | `4.071` | `4.531` | Pass |
-| `POST /sandbox/simulate` | 103 | `6.150` | `6.512` | Pass |
+| `GET /courses/ds/graph` | 30 | `6.464` | `9.934` | Pass |
+| `GET /learners/:id/profile` | 30 | `7.869` | `9.849` | Pass |
+| `GET /learners/:id/diagnostic?mode=quick` | 30 | `12.566` | `16.550` | Pass |
+| `GET /learners/:id/learnpath` | 30 | `11.621` | `15.162` | Pass |
+| `GET /learners/:id/progress` | 30 | `6.723` | `9.268` | Pass |
+| `POST /sandbox/replay` | 30 | `8.205` | `11.081` | Pass |
+| `POST /sandbox/simulate` | 103 | `12.060` | `16.792` | Pass |
 
 ### Limitations
 
@@ -83,7 +84,7 @@ Default base URL is `http://127.0.0.1:8080`; set `E2E_BASE_URL=http://127.0.0.1:
 
 - **M6 to M1 (`--require-complete` CI gate):** Completed in PR `#24` (`.github/workflows/ci.yml`).
 - **M6 to M1 (`pytest` advisory `PYSEC-2026-1845`):** Completed in PR `#24` (`backend/pyproject.toml`).
-- **Remaining cross-lane follow-up:** M2 issue `#36` (load Sandbox presets from `data/fixtures/presets.json`).
+- **M2 preset parity (`#36`):** Completed in PR `#46` (`backend/app/api/sandbox.py` loads `data/fixtures/presets.json`).
 
 ## Round 1 demo script
 
