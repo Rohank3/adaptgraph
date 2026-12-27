@@ -7,6 +7,8 @@ import io
 import json
 from collections import defaultdict
 from collections.abc import AsyncGenerator
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, cast
 
 from fastapi import APIRouter, HTTPException, Request, status
@@ -42,125 +44,16 @@ router = APIRouter(prefix="/sandbox", tags=["sandbox"])
 
 MAX_UPLOAD_BYTES = 1_048_576  # 1 MB
 MAX_REPLAY_ROWS = 5_000
-
-_DS_CONCEPTS: tuple[str, ...] = (
-    "prog_basics",
-    "loops_iteration",
-    "recursion",
-    "arrays_indexing",
-    "strings",
-    "complexity_basics",
-    "linear_search",
-    "linked_lists",
-    "binary_search",
-    "sorting_basics",
-    "stacks_queues",
-    "hashing",
-    "sorting_advanced",
-    "trees_binary",
-    "bst",
-    "heaps_priority_queues",
-    "tries",
-    "graphs_representations",
-    "avl_balanced_trees",
-    "graph_traversals_bfs_dfs",
-)
+REPO_ROOT = Path(__file__).resolve().parents[3]
+PRESETS_FIXTURE_PATH = REPO_ROOT / "data" / "fixtures" / "presets.json"
 
 
-def _preset_map(overrides: dict[str, float], default_val: float) -> dict[str, float]:
-    return {cid: overrides.get(cid, default_val) for cid in _DS_CONCEPTS}
-
-
-_SANDBOX_PRESETS: tuple[SandboxPresetItem, ...] = (
-    SandboxPresetItem(
-        id="alice",
-        label="Alice (Strong Foundations, Weak Recursion)",
-        description=(
-            "High mastery on iterative/linear topics; "
-            "recursion and tree/graph descendants are weak."
-        ),
-        true_mastery=_preset_map(
-            {
-                "recursion": 0.25,
-                "sorting_advanced": 0.30,
-                "trees_binary": 0.28,
-                "bst": 0.25,
-                "heaps_priority_queues": 0.35,
-                "tries": 0.30,
-                "avl_balanced_trees": 0.20,
-                "graph_traversals_bfs_dfs": 0.25,
-            },
-            0.88,
-        ),
-    ),
-    SandboxPresetItem(
-        id="bob",
-        label="Bob (Arrays Root Gap)",
-        description=(
-            "Root gap at arrays_indexing propagating weakness across "
-            "linear structures and hashing."
-        ),
-        true_mastery=_preset_map(
-            {
-                "arrays_indexing": 0.22,
-                "linear_search": 0.32,
-                "linked_lists": 0.30,
-                "binary_search": 0.28,
-                "sorting_basics": 0.35,
-                "stacks_queues": 0.34,
-                "hashing": 0.30,
-                "graphs_representations": 0.28,
-            },
-            0.82,
-        ),
-    ),
-    SandboxPresetItem(
-        id="carol",
-        label="Carol (Advanced Trees & Graphs Gap)",
-        description=(
-            "Solid Tiers 0-3 foundations; struggles on Tier 4-6 trees, "
-            "balancing, and graph traversals."
-        ),
-        true_mastery=_preset_map(
-            {
-                "trees_binary": 0.40,
-                "bst": 0.32,
-                "heaps_priority_queues": 0.38,
-                "tries": 0.35,
-                "graphs_representations": 0.42,
-                "avl_balanced_trees": 0.20,
-                "graph_traversals_bfs_dfs": 0.25,
-            },
-            0.85,
-        ),
-    ),
-    SandboxPresetItem(
-        id="balanced",
-        label="Balanced Developing Cohort",
-        description="Moderate ~0.68 mastery across all 20 concepts with minor variance.",
-        true_mastery=_preset_map(
-            {
-                "prog_basics": 0.82,
-                "loops_iteration": 0.78,
-                "avl_balanced_trees": 0.55,
-                "graph_traversals_bfs_dfs": 0.58,
-            },
-            0.68,
-        ),
-    ),
-    SandboxPresetItem(
-        id="novice",
-        label="Novice Entry Profile",
-        description="Early-semester student with weak foundations across most DS concepts.",
-        true_mastery=_preset_map(
-            {
-                "prog_basics": 0.52,
-                "loops_iteration": 0.45,
-            },
-            0.28,
-        ),
-    ),
-)
+@lru_cache(maxsize=1)
+def _load_sandbox_presets() -> tuple[SandboxPresetItem, ...]:
+    raw = json.loads(PRESETS_FIXTURE_PATH.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        raise RuntimeError(f"Expected JSON array in {PRESETS_FIXTURE_PATH}.")
+    return tuple(SandboxPresetItem.model_validate(item) for item in raw)
 
 
 def _apply_bkt_overrides(
@@ -183,6 +76,11 @@ def _apply_bkt_overrides(
     mastered_at = (
         overrides.mastered_at if overrides.mastered_at is not None else base_mastered
     )
+    if weak_below >= mastered_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="weak_below must be strictly less than mastered_at.",
+        )
     return params, weak_below, mastered_at
 
 
@@ -299,7 +197,7 @@ async def _iter_bytes(data: bytes, chunk_size: int = 65536) -> AsyncGenerator[by
 
 @router.get("/presets", response_model=SandboxPresetsResponse)
 def get_sandbox_presets() -> SandboxPresetsResponse:
-    return SandboxPresetsResponse(presets=list(_SANDBOX_PRESETS))
+    return SandboxPresetsResponse(presets=list(_load_sandbox_presets()))
 
 
 @router.post("/questions", response_model=SandboxQuestionsResponse)

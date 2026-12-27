@@ -18,7 +18,7 @@ from app.api.services import get_llm_service
 from app.config import get_settings
 from app.db.session import get_db
 from app.llm import LLMService
-from app.models import Attempt, Concept, Course, MasteryState, Question, Recommendation
+from app.models import Attempt, Concept, Course, Learner, MasteryState, Question, Recommendation
 from tests.api.conftest import StubEngine
 
 
@@ -882,3 +882,49 @@ def test_compute_learnpath_passes_recent_attempts_to_m3_and_stays_read_only(
         prog_items = [i for i in lp1.json()["items"] if i["concept_id"] == "prog_basics"]
         assert len(prog_items) == 1
         assert "1/4" in prog_items[0]["rationale_text"]
+
+
+def test_raw_consec_correct_ignores_diagnostic_attempts(
+    seeded_session: Session,
+) -> None:
+    """Verify _compute_raw_consec_correct counts only practice and reassess modes."""
+    from app.api.practice import _compute_raw_consec_correct
+
+    course = seeded_session.scalar(select(Course).where(Course.slug == "ds"))
+    concept = seeded_session.scalar(select(Concept).where(Concept.slug == "prog_basics"))
+    assert course is not None and concept is not None
+    learner = Learner(
+        name="Streak Tester",
+        email="streak@example.edu",
+        course_id=course.id,
+        session_token_hash="e" * 64,
+    )
+    seeded_session.add(learner)
+    seeded_session.flush()
+    seeded_session.add(
+        Attempt(
+            learner_id=learner.id,
+            question_id="prog_basics_01",
+            concept_id=concept.id,
+            mode="diagnostic_quick",
+            submitted_answer_json={"answer": "a", "skipped": False, "is_repeat": False},
+            is_correct=True,
+            skipped=False,
+            is_repeat=False,
+            difficulty="easy",
+            bkt_before=0.30,
+            bkt_after=0.70,
+        )
+    )
+    seeded_session.flush()
+
+    assert (
+        _compute_raw_consec_correct(
+            seeded_session,
+            learner.id,
+            concept.id,
+            is_correct=True,
+            is_repeat=False,
+        )
+        == 1
+    )

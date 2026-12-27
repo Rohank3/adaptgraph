@@ -413,3 +413,18 @@ def test_composite_fks_enforce_cross_course_and_attempt_concept_integrity(
         session.rollback()
 
     engine.dispose()
+
+
+def test_seed_rejects_mismatched_question_filename(tmp_path: Path) -> None:
+    pack_dir = build_pack_with_questions(tmp_path)
+    qfile = pack_dir / "questions" / "prog_basics.json"
+    bad_file = pack_dir / "questions" / "wrong_name.json"
+    bad_file.write_text(qfile.read_text(encoding="utf-8"), encoding="utf-8")
+    qfile.unlink()
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        with pytest.raises(SeedValidationError, match="filename stem 'wrong_name'"):
+            load_course_pack(session, pack_dir=pack_dir)
+    engine.dispose()

@@ -164,6 +164,10 @@ def load_course_pack(
             qpayload: dict[str, Any] = _load_json(qfile)
             _validate_def(schema_doc, "question_file", qpayload, qfile.name)
             file_cid = qpayload["concept_id"]
+            if qfile.stem != file_cid:
+                raise SeedValidationError(
+                    f"{qfile.name}: filename stem '{qfile.stem}' must match concept_id '{file_cid}'"
+                )
             if file_cid not in concept_map:
                 raise SeedValidationError(
                     f"{qfile.name}: concept_id '{file_cid}' not found in concepts.json"
