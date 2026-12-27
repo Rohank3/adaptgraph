@@ -49,6 +49,7 @@ def _compute_raw_consec_correct(
         .where(
             Attempt.learner_id == learner_id,
             Attempt.concept_id == concept_pk,
+            Attempt.mode.in_(("practice", "reassess")),
         )
         .order_by(Attempt.created_at.desc(), Attempt.id.desc())
     ).all()

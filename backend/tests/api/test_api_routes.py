@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -206,11 +209,35 @@ def test_llm_fallback_on_provider_error(seeded_session: Session) -> None:
 def test_sandbox_routes_and_upload_limits(
     api_client: TestClient, seeded_session: Session
 ) -> None:
-    # Presets
+    # Presets match data/fixtures/presets.json verbatim
     presets = api_client.get("/api/v1/sandbox/presets")
     assert presets.status_code == 200
-    preset_ids = {p["id"] for p in presets.json()["presets"]}
-    assert {"alice", "bob", "carol", "balanced", "novice"}.issubset(preset_ids)
+    expected_presets = json.loads(
+        (Path(__file__).resolve().parents[3] / "data" / "fixtures" / "presets.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert presets.json()["presets"] == expected_presets
+
+    # Reject invalid threshold ordering (explicit pair and single override vs default 0.80)
+    bad_pair = api_client.post(
+        "/api/v1/sandbox/replay",
+        json={
+            "course_slug": "ds",
+            "bkt_overrides": {"weak_below": 0.80, "mastered_at": 0.80},
+            "attempts": [{"concept_id": "prog_basics", "difficulty": "easy", "is_correct": True}],
+        },
+    )
+    assert bad_pair.status_code == 400
+    bad_single = api_client.post(
+        "/api/v1/sandbox/replay",
+        json={
+            "course_slug": "ds",
+            "bkt_overrides": {"weak_below": 0.85},
+            "attempts": [{"concept_id": "prog_basics", "difficulty": "easy", "is_correct": True}],
+        },
+    )
+    assert bad_single.status_code == 400
 
     # Questions (no answer keys)
     qs = api_client.post(
