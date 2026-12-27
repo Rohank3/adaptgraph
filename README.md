@@ -4,7 +4,7 @@ Prerequisite-aware adaptive learning engine for Data Structures (DS), built by t
 
 AdaptGraph tracks per-concept mastery through Bayesian Knowledge Tracing (BKT), traces failures upstream across a 20-node DS prerequisite Directed Acyclic Graph (DAG), adjusts difficulty from recent streaks, and prints plain-English rationales citing attempt evidence. Deterministic Python computes every score and recommendation. An optional LLM adapter rewrites phrasing only and defaults to `none` so the app runs offline with zero API keys.
 
-> **Project status:** All six lane modules (`M1` to `M6`) are merged on `main`, including the 20-node DS DAG, 120 `cpp17` questions, pure-Python adaptive engine, FastAPI `/api/v1` routes, SQLAlchemy/Alembic schema, and all six React views (with M5 views lazy-loaded in `App.tsx`). Remaining work before the Round 1 freeze (`v0.1.0-round1`) covers Sandbox preset sync (`#36`), live Playwright E2E and updated benchmark docs (`#12`), and optional engine cleanup (`#39`). See [docs/TEAM.md](docs/TEAM.md) and open issues.
+> **Project status:** Round 1 MVP (`v0.1.0-round1`) is complete across all six lanes (`M1` to `M6`), including the 20-node DS DAG, 120 `cpp17` questions, pure-Python adaptive engine, FastAPI `/api/v1` routes, SQLAlchemy/Alembic schema, all six React views (with M5 views lazy-loaded in `App.tsx`), fixture-backed Sandbox presets, live static benchmark, and Playwright E2E smoke test. Only Phase 2 items (`#13` to `#15`) remain deferred. See [docs/TEAM.md](docs/TEAM.md) and [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Key Capabilities (MVP Scope)
 
