@@ -11,6 +11,25 @@ interface OnboardingPanelProps {
 interface FieldErrors {
   name?: string;
   email?: string;
+  targetDate?: string;
+}
+
+function getLocalTodayIso(): string {
+  const now = new Date();
+  const year = String(now.getFullYear());
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function validateTargetDate(value: string, todayIso: string): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  if (value < todayIso) {
+    return "Choose today or a future date.";
+  }
+  return undefined;
 }
 
 function validateName(value: string): string | undefined {
@@ -44,12 +63,15 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
   const emailErrorId = useId();
   const dateId = useId();
   const dateHintId = useId();
+  const dateErrorId = useId();
 
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const dateRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef<boolean>(true);
   const mockModeRef = useRef<boolean>(mockMode);
   mockModeRef.current = mockMode;
+  const todayIso = getLocalTodayIso();
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -61,9 +83,10 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [targetDate, setTargetDate] = useState("");
-  const [touched, setTouched] = useState<{ name: boolean; email: boolean }>({
+  const [touched, setTouched] = useState<{ name: boolean; email: boolean; targetDate: boolean }>({
     name: false,
     email: false,
+    targetDate: false,
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -79,6 +102,11 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
     setErrors((prev) => ({ ...prev, email: validateEmail(email) }));
   };
 
+  const handleDateBlur = () => {
+    setTouched((prev) => ({ ...prev, targetDate: true }));
+    setErrors((prev) => ({ ...prev, targetDate: validateTargetDate(targetDate, todayIso) }));
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitError(null);
@@ -86,8 +114,9 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
     const nextErrors: FieldErrors = {
       name: validateName(name),
       email: validateEmail(email),
+      targetDate: validateTargetDate(targetDate, todayIso),
     };
-    setTouched({ name: true, email: true });
+    setTouched({ name: true, email: true, targetDate: true });
     setErrors(nextErrors);
 
     if (nextErrors.name) {
@@ -96,6 +125,10 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
     }
     if (nextErrors.email) {
       emailRef.current?.focus();
+      return;
+    }
+    if (nextErrors.targetDate) {
+      dateRef.current?.focus();
       return;
     }
 
@@ -131,7 +164,7 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
       setName("");
       setEmail("");
       setTargetDate("");
-      setTouched({ name: false, email: false });
+      setTouched({ name: false, email: false, targetDate: false });
       setErrors({});
       if (shouldActivate) {
         onCreated?.(session);
@@ -154,6 +187,7 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
 
   const showNameError = Boolean(touched.name && errors.name);
   const showEmailError = Boolean(touched.email && errors.email);
+  const showDateError = Boolean(touched.targetDate && errors.targetDate);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -254,17 +288,35 @@ export function OnboardingPanel({ onCreated, onStartDiagnostic }: OnboardingPane
               Target exam or completion date (optional)
             </label>
             <p id={dateHintId} className="text-xs text-slate-600">
-              Used for your study plan timeline.
+              Choose today or a future date for your study plan timeline.
             </p>
             <input
+              ref={dateRef}
               id={dateId}
               name="target_date"
               type="date"
+              min={todayIso}
               value={targetDate}
-              onChange={(e) => setTargetDate(e.target.value)}
-              aria-describedby={dateHintId}
-              className="min-h-12 w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              onChange={(e) => {
+                const val = e.target.value;
+                setTargetDate(val);
+                if (touched.targetDate || errors.targetDate) {
+                  setErrors((prev) => ({
+                    ...prev,
+                    targetDate: validateTargetDate(val, todayIso),
+                  }));
+                }
+              }}
+              onBlur={handleDateBlur}
+              aria-invalid={showDateError ? "true" : "false"}
+              aria-describedby={showDateError ? `${dateHintId} ${dateErrorId}` : dateHintId}
+              className="min-h-12 w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 aria-[invalid=true]:border-red-600 aria-[invalid=true]:bg-red-50"
             />
+            {showDateError ? (
+              <p id={dateErrorId} className="text-xs font-medium text-red-700">
+                {errors.targetDate}
+              </p>
+            ) : null}
           </div>
 
           {submitError ? (

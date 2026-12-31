@@ -1,1 +1,81 @@
 @import "tailwindcss";
+
+@supports (appearance: base-select) {
+  .branded-select,
+  .branded-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .branded-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 8.5rem;
+    max-width: 12rem;
+    cursor: pointer;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.375rem;
+    background-color: #ffffff;
+    color: #0f172a;
+    padding: 0.375rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .branded-select:hover {
+    border-color: #94a3b8;
+    background-color: #f8fafc;
+  }
+
+  .branded-select::picker-icon {
+    color: #475569;
+    transition: rotate 150ms ease;
+  }
+
+  .branded-select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  .branded-select::picker(select) {
+    margin-top: 0.25rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    background-color: #ffffff;
+    color: #0f172a;
+    padding: 0.25rem;
+    box-shadow: 0 10px 25px -5px rgb(15 23 42 / 0.1), 0 8px 10px -6px rgb(15 23 42 / 0.08);
+  }
+
+  .branded-select option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.375rem;
+    padding: 0.4375rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #1e293b;
+    cursor: pointer;
+  }
+
+  .branded-select option:hover,
+  .branded-select option:focus-visible {
+    background-color: #f1f5f9;
+    color: #0f172a;
+    outline: none;
+  }
+
+  .branded-select option:checked {
+    background-color: #f8fafc;
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  .branded-select option::checkmark {
+    color: #0f172a;
+    font-size: 0.75rem;
+  }
+}
