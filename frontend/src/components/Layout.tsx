@@ -105,9 +105,10 @@ export function Layout({ activeNav, onNavigate, children }: LayoutProps) {
                 </label>
                 <select
                   id="learner-switcher"
+                  name="learner_id"
                   value={activeSession?.learner_id ?? ""}
                   onChange={(e) => selectSession(e.target.value)}
-                  className="min-h-9 max-w-44 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  className="branded-select min-h-9 max-w-44 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                   {sessions.map((s) => (
                     <option key={s.learner_id} value={s.learner_id}>

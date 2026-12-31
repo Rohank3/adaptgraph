@@ -1,9 +1,27 @@
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMockModeEnabled } from "../src/api/client";
 import { SessionProvider } from "../src/api/session";
 import { useSession } from "../src/api/sessionContext";
 import { DiagnosticView } from "../src/features/diagnostic/DiagnosticView";
+
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children?: ReactNode }) => (
+      <div style={{ width: 240, height: 208 }}>
+        {isValidElement(children)
+          ? cloneElement(children as ReactElement<{ width?: number; height?: number }>, {
+              width: 240,
+              height: 208,
+            })
+          : children}
+      </div>
+    ),
+  };
+});
 
 function SwitchControls() {
   const { selectSession, mockMode, toggleMockMode } = useSession();
@@ -84,6 +102,7 @@ describe("DiagnosticView", () => {
 
     expect(screen.getByText("C/C++ Output Trace")).toBeInTheDocument();
     expect(screen.getByText("cpp17")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveTextContent("00:00");
 
     fireEvent.change(screen.getByLabelText(/Expected program output/i), {
       target: { value: "7" },
@@ -105,8 +124,17 @@ describe("DiagnosticView", () => {
     });
 
     expect(screen.getByText("Local Mock Preview")).toBeInTheDocument();
+    expect(screen.getByText("Diagnostic Score")).toBeInTheDocument();
+    expect(screen.getAllByText("1/12").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Time taken:/i)).toBeInTheDocument();
     expect(screen.getByText(/1 of 12 correct/i)).toBeInTheDocument();
     expect(screen.getByText(/12 concepts Observed, 8 Inferred/i)).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(screen.getByText(/8% correct/i)).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
   });
 
   it("renders EmptyState when backend returns zero diagnostic questions", async () => {

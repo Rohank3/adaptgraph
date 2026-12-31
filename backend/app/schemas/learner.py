@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class LearnerCreateRequest(BaseModel):
@@ -16,6 +16,13 @@ class LearnerCreateRequest(BaseModel):
     course_slug: str = Field(default="ds", pattern=r"^[a-z][a-z0-9_]*$")
     target_date: date | None = None
 
+    @field_validator("target_date")
+    @classmethod
+    def reject_past_target_date(cls, value: date | None) -> date | None:
+        if value is not None and value < date.today():
+            raise ValueError("target_date cannot be before today.")
+        return value
+
 
 class LearnerCreateResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -24,6 +31,13 @@ class LearnerCreateResponse(BaseModel):
     name: str
     course_slug: str
     target_date: date | None = None
+
+    @field_validator("target_date")
+    @classmethod
+    def reject_past_target_date(cls, value: date | None) -> date | None:
+        if value is not None and value < date.today():
+            raise ValueError("target_date cannot be before today.")
+        return value
     session_token: str
 
 

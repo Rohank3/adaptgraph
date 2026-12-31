@@ -218,4 +218,46 @@ describe("OnboardingPanel and SessionProvider", () => {
     expect(screen.getByTestId("active-id").textContent).toBe("none");
     expect(screen.getByTestId("session-count").textContent).toBe("0");
   });
+
+  it("rejects a target date before today and accepts today", async () => {
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate(),
+    ).padStart(2, "0")}`;
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const yesterdayIso = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(
+      2,
+      "0",
+    )}-${String(yesterday.getDate()).padStart(2, "0")}`;
+
+    render(
+      <SessionProvider>
+        <OnboardingPanel />
+      </SessionProvider>,
+    );
+    await act(async () => {});
+
+    const dateInput = screen.getByLabelText(/Target exam or completion date/i);
+    expect(dateInput).toHaveAttribute("min", todayIso);
+
+    fireEvent.change(screen.getByLabelText(/Full name/i), { target: { value: "Rohan" } });
+    fireEvent.change(screen.getByLabelText(/Email address/i), {
+      target: { value: "rohan@example.edu" },
+    });
+    fireEvent.change(dateInput, { target: { value: yesterdayIso } });
+    fireEvent.blur(dateInput);
+    expect(screen.getByText("Choose today or a future date.")).toBeInTheDocument();
+    expect(dateInput).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Create Learner Profile" }));
+    expect(document.activeElement).toBe(dateInput);
+
+    fireEvent.change(dateInput, { target: { value: todayIso } });
+    expect(screen.queryByText("Choose today or a future date.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create Learner Profile" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Rohan")).toBeInTheDocument();
+    });
+  });
 });

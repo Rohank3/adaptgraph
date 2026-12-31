@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { ApiError, fetchDiagnosticQuestions, submitDiagnostic } from "../../api/client";
 import { useSession } from "../../api/sessionContext";
 import type {
@@ -9,6 +9,23 @@ import type {
 } from "../../api/types";
 import { QuestionRenderer } from "../../components/QuestionRenderer";
 import { EmptyState, ErrorBanner, LoadingSkeleton } from "../../components/StatusStates";
+
+const DiagnosticResultsChart = lazy(() =>
+  import("./DiagnosticResultsChart").then((m) => ({ default: m.DiagnosticResultsChart })),
+);
+
+function formatElapsed(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+  if (hours > 0) {
+    return `${String(hours).padStart(2, "0")}:${mm}:${ss}`;
+  }
+  return `${mm}:${ss}`;
+}
 
 interface DiagnosticViewProps {
   onGoOnboarding: () => void;
@@ -47,6 +64,7 @@ export function DiagnosticView({
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<CompletedSubmission | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   useEffect(() => {
     requestGenRef.current += 1;
@@ -59,7 +77,18 @@ export function DiagnosticView({
     setError(null);
     setSubmitting(false);
     setSubmissionResult(null);
+    setElapsedSeconds(0);
   }, [activeSession?.learner_id, mockMode]);
+
+  useEffect(() => {
+    if (stage !== "quiz") {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [stage]);
 
   useEffect(() => {
     return () => {
@@ -117,6 +146,7 @@ export function DiagnosticView({
       setCurrentIndex(0);
       setDrafts({});
       setSubmissionResult(null);
+      setElapsedSeconds(0);
       setStage("quiz");
       queueMicrotask(() => {
         if (requestGenRef.current === gen) {
@@ -359,7 +389,26 @@ export function DiagnosticView({
             </p>
           </div>
 
-          <div className="w-full sm:w-56">
+          <div className="flex w-full flex-col gap-2 sm:w-64 sm:items-end">
+            <div
+              role="timer"
+              aria-live="off"
+              aria-label={`Elapsed time ${formatElapsed(elapsedSeconds)}`}
+              className="inline-flex w-fit items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-slate-800"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                className="h-3.5 w-3.5 text-slate-600"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              >
+                <circle cx="8" cy="8" r="6" />
+                <path d="M8 4.75V8l2.25 1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>{formatElapsed(elapsedSeconds)}</span>
+            </div>
             <label htmlFor="diagnostic-progress" className="sr-only">
               Diagnostic progress
             </label>
@@ -457,7 +506,7 @@ export function DiagnosticView({
           updating BKT conservatively without random-guess noise.
         </p>
 
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
             <dt className="text-xs font-medium uppercase text-slate-500">Answered</dt>
             <dd className="mt-1 text-2xl font-semibold text-slate-900">{answeredCount}</dd>
@@ -469,6 +518,12 @@ export function DiagnosticView({
           <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
             <dt className="text-xs font-medium uppercase text-slate-500">Unanswered</dt>
             <dd className="mt-1 text-2xl font-semibold text-slate-900">{unansweredCount}</dd>
+          </div>
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+            <dt className="text-xs font-medium uppercase text-slate-500">Elapsed Time</dt>
+            <dd className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">
+              {formatElapsed(elapsedSeconds)}
+            </dd>
           </div>
         </dl>
 
@@ -505,8 +560,11 @@ export function DiagnosticView({
 
   if (stage === "results" && submissionResult) {
     const { data: resultData, isMockPreview } = submissionResult;
+    const totalCount = resultData.results.length;
     const correctCount = resultData.results.filter((r) => r.is_correct).length;
     const skippedResultCount = resultData.results.filter((r) => r.skipped).length;
+    const incorrectCount = totalCount - correctCount - skippedResultCount;
+    const accuracyPct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
     const firstRecommended = resultData.learnpath.items[0]?.concept_id;
 
     return (
@@ -522,9 +580,9 @@ export function DiagnosticView({
               ) : null}
             </div>
             <p className="mt-1 text-sm text-slate-600">
-              {correctCount} of {resultData.results.length} correct · {skippedResultCount}{" "}
-              skipped · {resultData.profile.summary.observed_count} concepts Observed,{" "}
-              {resultData.profile.summary.inferred_count} Inferred.
+              {correctCount} of {totalCount} correct · {incorrectCount} incorrect ·{" "}
+              {skippedResultCount} skipped · {resultData.profile.summary.observed_count} concepts
+              Observed, {resultData.profile.summary.inferred_count} Inferred.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -545,6 +603,54 @@ export function DiagnosticView({
               </button>
             ) : null}
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 items-center gap-6 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 sm:p-5">
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
+                Diagnostic Score
+              </p>
+              <p className="mt-1 font-mono text-4xl font-semibold text-slate-900">
+                {correctCount}/{totalCount}
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                {accuracyPct}% accuracy · Time taken:{" "}
+                <span className="font-mono font-semibold tabular-nums text-slate-900">
+                  {formatElapsed(elapsedSeconds)}
+                </span>
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-md border border-emerald-200 bg-white p-2.5">
+                <dt className="text-xs font-medium text-emerald-800">Correct</dt>
+                <dd className="mt-0.5 font-mono text-lg font-semibold text-emerald-950">
+                  {correctCount}
+                </dd>
+              </div>
+              <div className="rounded-md border border-red-200 bg-white p-2.5">
+                <dt className="text-xs font-medium text-red-800">Incorrect</dt>
+                <dd className="mt-0.5 font-mono text-lg font-semibold text-red-950">
+                  {incorrectCount}
+                </dd>
+              </div>
+              <div className="rounded-md border border-amber-200 bg-white p-2.5">
+                <dt className="text-xs font-medium text-amber-800">Skipped</dt>
+                <dd className="mt-0.5 font-mono text-lg font-semibold text-amber-950">
+                  {skippedResultCount}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <Suspense fallback={<div className="h-52 w-full animate-pulse rounded-md bg-slate-200" />}>
+            <DiagnosticResultsChart
+              correct={correctCount}
+              incorrect={incorrectCount}
+              skipped={skippedResultCount}
+            />
+          </Suspense>
         </div>
 
         {resultData.learnpath.root_gaps.length > 0 ? (

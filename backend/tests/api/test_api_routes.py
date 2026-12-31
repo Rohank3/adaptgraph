@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -66,6 +67,25 @@ def test_learner_auth_and_duplicate_emails(
     assert learner1 is not None
     assert learner1.session_token_hash != tok1
     assert len(learner1.session_token_hash) == 64
+
+    # Past target_date is rejected (422); today is accepted (201)
+    past = (date.today() - timedelta(days=1)).isoformat()
+    today = date.today().isoformat()
+    bad_date = api_client.post(
+        "/api/v1/learners",
+        json={
+            "name": "Past",
+            "email": "past@example.edu",
+            "course_slug": "ds",
+            "target_date": past,
+        },
+    )
+    assert bad_date.status_code == 422
+    ok_date = api_client.post(
+        "/api/v1/learners",
+        json={"name": "Now", "email": "now@example.edu", "course_slug": "ds", "target_date": today},
+    )
+    assert ok_date.status_code == 201
 
     # Missing token -> 401
     assert api_client.get(f"/api/v1/learners/{id1}/profile").status_code == 401
